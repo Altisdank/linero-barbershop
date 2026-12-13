@@ -1,0 +1,306 @@
+process.env.TZ ||= 'Europe/Stockholm'; // salongens tid, före all datumhantering
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { openDb } from './db.js';
+import { availableSlots, createBooking, confirmBooking, cancelPending, getBooking, fmt, todayStr } from './booking.js';
+import { paymentsEnabled, createCheckoutSession, retrieveSession, verifyWebhook } from './stripe.js';
+
+const __dir = path.dirname(fileURLToPath(import.meta.url));
+const PUBLIC = path.join(__dir, 'public');
+const PORT = Number(process.env.PORT || 3000);
+const ADMIN_USER = process.env.ADMIN_USER || 'admin';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin';
+const db = openDb();
+
+const MIME = { '.mp4': 'video/mp4', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon' };
+
+const send = (res, code, body, headers = {}) => {
+  if (res.headersSent) return;
+  const isObj = typeof body === 'object' && !Buffer.isBuffer(body);
+  res.writeHead(code, {
+    'Content-Type': isObj ? 'application/json; charset=utf-8' : 'text/plain; charset=utf-8',
+    'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': 'no-store',
+    ...headers,
+  });
+  res.end(isObj ? JSON.stringify(body) : body);
+};
+
+function readJson(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', (c) => { size += c.length; if (size > 20_000) { reject(Object.assign(new Error('För stor'), { code: 'INVALID' })); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks)) : {}); } catch { reject(Object.assign(new Error('Ogiltig JSON'), { code: 'INVALID' })); } });
+    req.on('error', reject);
+  });
+}
+
+function readRaw(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', (c) => { size += c.length; if (size > 1_000_000) { reject(new Error('För stor')); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+const view = (b) => ({ id: b.id, status: b.status, date: b.date, service: b.service, barber: b.barber, price_sek: b.price_sek, start: fmt(b.start_min), end: fmt(b.end_min) });
+
+function isAdmin(req) {
+  const h = req.headers.authorization || '';
+  if (!h.startsWith('Basic ')) return false;
+  const [u, ...p] = Buffer.from(h.slice(6), 'base64').toString().split(':');
+  const hash = (s) => crypto.createHash('sha256').update(String(s)).digest();
+  return crypto.timingSafeEqual(hash(u), hash(ADMIN_USER)) && crypto.timingSafeEqual(hash(p.join(':')), hash(ADMIN_PASSWORD));
+}
+
+const int = (v) => (Number.isInteger(Number(v)) && v !== '' && v !== null ? Number(v) : NaN);
+
+async function api(req, res, url) {
+  const route = `${req.method} ${url.pathname}`;
+  const q = url.searchParams;
+
+  // ---------- Publikt ----------
+  if (route === 'GET /api/info') {
+    const barbers = db.prepare('SELECT id, name FROM barbers WHERE active=1 ORDER BY id').all();
+    const named = barbers.filter((b) => !/^Stol \d+$/.test(b.name));   // platshållarnamn visas inte för kunden
+    const now = new Date();
+    return send(res, 200, {
+      services: db.prepare('SELECT id, name, duration_min, price_sek, note, weekdays_only, from_min, to_min FROM services WHERE active=1 ORDER BY id').all(),
+      barbers: named.length === barbers.length && barbers.length > 1 ? barbers : [],
+      hours: db.prepare('SELECT weekday, open_min, close_min, closed FROM hours ORDER BY weekday').all(),
+      today: todayStr(now),
+      now: { weekday: (now.getDay() + 6) % 7, min: now.getHours() * 60 + now.getMinutes() },
+      payOnline: paymentsEnabled(),
+    });
+  }
+  if (route === 'GET /api/slots') {
+    const barberId = q.get('barber') ? int(q.get('barber')) : null;
+    const slots = availableSlots(db, { date: q.get('date'), serviceId: int(q.get('service')), barberId });
+    return send(res, 200, slots.map(({ start_min, label }) => ({ start_min, label })));
+  }
+  if (route === 'POST /api/bookings') {
+    const b = await readJson(req);
+    const online = paymentsEnabled();
+    const booking = createBooking(db, {
+      date: b.date, serviceId: int(b.serviceId), barberId: b.barberId ? int(b.barberId) : null,
+      startMin: int(b.startMin), name: b.name, phone: b.phone, email: b.email, pending: online,
+    });
+    if (!online) return send(res, 201, { ...view(booking), status: 'confirmed' });
+    try {
+      const session = await createCheckoutSession({
+        bookingId: booking.id, token: booking.token, serviceName: `${booking.service} – ${booking.date} ${fmt(booking.start_min)}`,
+        priceSek: booking.price_sek, email: booking.email,
+      });
+      db.prepare('UPDATE bookings SET stripe_session=? WHERE id=?').run(session.id, booking.id);
+      return send(res, 201, { ...view(booking), checkout_url: session.url });
+    } catch (e) {
+      console.error('Stripe:', e.message);
+      cancelPending(db, booking.id); // släpp tiden direkt
+      return send(res, 502, { error: 'Betalningen kunde inte startas. Försök igen om en stund.' });
+    }
+  }
+  // Kunden landar här efter Stripe. Vi frågar Stripe själva, så det funkar även om webhooken är sen.
+  if (route === 'GET /api/bookings/status') {
+    const bk = getBooking(db, int(q.get('id')));
+    const tok = String(q.get('token') || '');
+    if (!bk || !bk.token || tok.length !== bk.token.length || !crypto.timingSafeEqual(Buffer.from(tok), Buffer.from(bk.token))) return send(res, 404, { error: 'Hittades inte' });
+    if (bk.status === 'pending' && bk.stripe_session && paymentsEnabled()) {
+      try {
+        const sess = await retrieveSession(bk.stripe_session);
+        if (sess.payment_status === 'paid') confirmBooking(db, bk.id);
+      } catch (e) { console.error('Stripe:', e.message); }
+    }
+    return send(res, 200, view(getBooking(db, bk.id)));
+  }
+  if (route === 'POST /api/stripe/webhook') {
+    const secret = process.env.STRIPE_WEBHOOK_SECRET;
+    if (!secret) return send(res, 503, { error: 'Webhook inte konfigurerad' });
+    let ev;
+    try { ev = verifyWebhook(await readRaw(req), req.headers['stripe-signature'], secret); }
+    catch (e) { return send(res, 400, { error: e.message }); }
+    const obj = ev.data?.object; const id = Number(obj?.metadata?.booking_id);
+    if (id) {
+      if ((ev.type === 'checkout.session.completed' && obj.payment_status === 'paid') || ev.type === 'checkout.session.async_payment_succeeded') {
+        const r = confirmBooking(db, id);
+        if (r === 'conflict') console.error(`ÅTERBETALNING KRÄVS: bokning ${id} betald men tiden är redan tagen (session ${obj.id})`);
+      } else if (ev.type === 'checkout.session.expired' || ev.type === 'checkout.session.async_payment_failed') {
+        cancelPending(db, id);
+      }
+    }
+    return send(res, 200, { received: true });
+  }
+
+  // ---------- Admin ----------
+  if (url.pathname.startsWith('/api/admin/')) {
+    if (!isAdmin(req)) return send(res, 401, { error: 'Inte inloggad' }, { 'WWW-Authenticate': 'Basic realm="Admin"' });
+
+    if (route === 'GET /api/admin/bookings') {
+      const from = q.get('from') || todayStr();
+      const rows = db.prepare(`
+        SELECT b.id, b.date, b.start_min, b.end_min, b.name, b.phone, b.email, b.status,
+               s.name AS service, s.price_sek, br.name AS barber
+        FROM bookings b JOIN services s ON s.id=b.service_id JOIN barbers br ON br.id=b.barber_id
+        WHERE b.date >= ? AND b.status <> 'pending' ORDER BY b.date, b.start_min`).all(from);
+      return send(res, 200, rows.map((r) => ({ ...r, start: fmt(r.start_min), end: fmt(r.end_min) })));
+    }
+    let m;
+    if ((m = url.pathname.match(/^\/api\/admin\/bookings\/(\d+)\/cancel$/)) && req.method === 'POST') {
+      db.prepare("UPDATE bookings SET status='cancelled' WHERE id=?").run(Number(m[1]));
+      return send(res, 200, { ok: true });
+    }
+    if (route === 'GET /api/admin/config') {
+      return send(res, 200, {
+        services: db.prepare('SELECT * FROM services ORDER BY id').all(),
+        barbers: db.prepare('SELECT * FROM barbers ORDER BY id').all(),
+        hours: db.prepare('SELECT * FROM hours ORDER BY weekday').all(),
+      });
+    }
+    if (route === 'POST /api/admin/services') {
+      const b = await readJson(req);
+      const name = String(b.name || '').trim(); const d = int(b.duration_min); const p = int(b.price_sek);
+      const note = String(b.note || '').trim().slice(0, 140);
+      const from = b.from_min === null || b.from_min === '' || b.from_min === undefined ? null : int(b.from_min);
+      const to = b.to_min === null || b.to_min === '' || b.to_min === undefined ? null : int(b.to_min);
+      if (!name || name.length > 60 || !(d >= 5 && d <= 480) || !(p >= 0 && p <= 100000)) return send(res, 400, { error: 'Ogiltiga värden' });
+      if ((from !== null && !(from >= 0 && from < 1440)) || (to !== null && !(to > 0 && to <= 1440)) || (from !== null && to !== null && from >= to)) return send(res, 400, { error: 'Ogiltigt tidsfönster' });
+      const args = [name, d, p, note, b.weekdays_only ? 1 : 0, from, to];
+      if (b.id) db.prepare('UPDATE services SET name=?, duration_min=?, price_sek=?, note=?, weekdays_only=?, from_min=?, to_min=?, active=? WHERE id=?').run(...args, b.active ? 1 : 0, int(b.id));
+      else db.prepare('INSERT INTO services (name, duration_min, price_sek, note, weekdays_only, from_min, to_min) VALUES (?,?,?,?,?,?,?)').run(...args);
+      return send(res, 200, { ok: true });
+    }
+    if (route === 'POST /api/admin/barbers') {
+      const b = await readJson(req);
+      const name = String(b.name || '').trim();
+      if (!name) return send(res, 400, { error: 'Ange namn' });
+      if (b.id) db.prepare('UPDATE barbers SET name=?, active=? WHERE id=?').run(name, b.active ? 1 : 0, int(b.id));
+      else db.prepare('INSERT INTO barbers (name) VALUES (?)').run(name);
+      return send(res, 200, { ok: true });
+    }
+    if (route === 'POST /api/admin/hours') {
+      const b = await readJson(req);
+      const wd = int(b.weekday); const o = int(b.open_min); const c = int(b.close_min);
+      if (!(wd >= 0 && wd <= 6) || !(o >= 0 && c <= 1440 && o < c)) return send(res, 400, { error: 'Ogiltiga tider' });
+      db.prepare('UPDATE hours SET open_min=?, close_min=?, closed=? WHERE weekday=?').run(o, c, b.closed ? 1 : 0, wd);
+      return send(res, 200, { ok: true });
+    }
+  }
+  return send(res, 404, { error: 'Hittades inte' });
+}
+
+const SECURITY = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Content-Security-Policy': "default-src 'self'; img-src 'self' data:; media-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+};
+const OLD_PAGES = { '/har-klippning.html': '/#priser', '/fade.html': '/#priser', '/skaggtrimning.html': '/#priser', '/rakning.html': '/#priser' };
+const DAYS = ['Mån', 'Tis', 'Ons', 'Tors', 'Fre', 'Lör', 'Sön'];
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clock = (m) => (m % 60 ? fmt(m).replace(/^0/, '').replace(':', '.') : String(m / 60));
+
+/** Öppettiderna som grupper av dagar med samma tider: [{ label: 'Alla dagar', text: '10–19' }] */
+function hourGroups() {
+  const rows = db.prepare('SELECT * FROM hours ORDER BY weekday').all();
+  const key = (h) => (h.closed ? 'Stängt' : `${clock(h.open_min)}-${clock(h.close_min)}`);
+  const groups = [];
+  for (const h of rows) {
+    const last = groups[groups.length - 1];
+    if (last && last.text === key(h)) last.to = h.weekday; else groups.push({ from: h.weekday, to: h.weekday, text: key(h) });
+  }
+  return groups.map((g) => ({
+    text: g.text,
+    label: g.from === 0 && g.to === 6 ? 'Alla dagar' : g.from === g.to ? DAYS[g.from] : `${DAYS[g.from]}-${DAYS[g.to].toLowerCase()}`,
+  }));
+}
+
+/** Startsidan med priser och öppettider ur databasen, så att admin är enda källan. */
+export function renderIndex() {
+  const html = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');
+  const services = db.prepare('SELECT * FROM services WHERE active=1 ORDER BY id').all();
+  const groups = hourGroups();
+  const sentence = groups.length === 1 && groups[0].label === 'Alla dagar'
+    ? `Öppet alla dagar ${groups[0].text}`
+    : 'Öppet ' + groups.filter((g) => g.text !== 'Stängt').map((g) => `${g.label.toLowerCase()} ${g.text}`).join(', ');
+  const priceRows = services.map((sv) => `
+        <li class="price"><a href="#boka" data-service="${sv.id}">
+          <div class="price__what"><h3>${esc(sv.name)}</h3>${sv.note ? `<p>${esc(sv.note)}</p>` : ''}</div>
+          <p class="price__sum">${sv.price_sek} kr</p>
+        </a></li>`).join('');
+  const hoursRows = groups.map((g) => `<span class="hours__row"><span>${esc(g.label)}</span> <span>${esc(g.text)}</span></span>`).join('');
+  const first = services[0];
+  const EN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  const ld = {
+    '@context': 'https://schema.org', '@type': 'HairSalon', name: 'Linero Barbershop', telephone: '+46762667550',
+    address: { '@type': 'PostalAddress', streetAddress: 'Vikingavägen 17E', postalCode: '224 76', addressLocality: 'Lund', addressCountry: 'SE' },
+    openingHoursSpecification: db.prepare('SELECT * FROM hours WHERE closed=0 ORDER BY weekday').all()
+      .map((h) => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: EN[h.weekday], opens: fmt(h.open_min), closes: fmt(h.close_min) })),
+    priceRange: services.length ? `${Math.min(...services.map((x) => x.price_sek))}-${Math.max(...services.map((x) => x.price_sek))} kr` : undefined,
+  };
+  return html
+    .replace('<!--JSONLD-->', `\n  <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`)
+    .replaceAll('<!--PRISER-->', priceRows)
+    .replaceAll('<!--OPPET_MENING-->', esc(sentence))
+    .replaceAll('<!--OPPET_RADER-->', hoursRows)
+    .replaceAll('<!--FORSTA_PRIS-->', first ? `${esc(first.name)} ${first.price_sek} kr` : '');
+}
+
+function serveStatic(req, res, url) {
+  let p = decodeURIComponent(url.pathname);
+  if (OLD_PAGES[p]) { res.writeHead(301, { Location: OLD_PAGES[p] }); return res.end(); }   // gamla sidans undersidor
+  if (p === '/' || p === '/index.html') {
+    const body = renderIndex();
+    res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache', ...SECURITY });
+    return res.end(req.method === 'HEAD' ? undefined : body);
+  }
+  if (p === '/admin') p = '/admin.html';
+  const file = path.normalize(path.join(PUBLIC, p));
+  if (!file.startsWith(PUBLIC + path.sep)) return send(res, 403, 'Forbidden');
+  if (file.endsWith('admin.html') && !isAdmin(req)) {
+    return send(res, 401, 'Inloggning krävs', { 'WWW-Authenticate': 'Basic realm="Admin"' });
+  }
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) return send(res, 404, 'Hittades inte');
+    const ext = path.extname(file).toLowerCase();
+    const longLived = /^\/(fonts|img|media)\//.test(p);
+    const etag = `"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
+    const head = {
+      'Content-Type': MIME[ext] || 'application/octet-stream', 'Accept-Ranges': 'bytes', ETag: etag,
+      'Cache-Control': longLived ? 'public, max-age=2592000' : 'no-cache', ...SECURITY,
+    };
+    if (req.headers['if-none-match'] === etag) { res.writeHead(304, head); return res.end(); }
+    let start = 0, end = st.size - 1, code = 200;
+    const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (m && (m[1] || m[2])) {
+      if (m[1]) { start = Number(m[1]); if (m[2]) end = Math.min(Number(m[2]), end); } else start = Math.max(0, st.size - Number(m[2]));
+      if (start > end || start >= st.size) { res.writeHead(416, { 'Content-Range': `bytes */${st.size}` }); return res.end(); }
+      code = 206; head['Content-Range'] = `bytes ${start}-${end}/${st.size}`;
+    }
+    head['Content-Length'] = end - start + 1;
+    res.writeHead(code, head);
+    if (req.method === 'HEAD') return res.end();
+    fs.createReadStream(file, { start, end }).on('error', () => res.destroy()).pipe(res);
+  });
+}
+
+export const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  try {
+    if (url.pathname.startsWith('/api/')) await api(req, res, url);
+    else serveStatic(req, res, url);
+  } catch (e) {
+    if (e.code === 'TAKEN') return send(res, 409, { error: e.message });
+    if (e.code === 'INVALID') return send(res, 400, { error: e.message });
+    console.error(e);
+    send(res, 500, { error: 'Något gick fel' });
+  }
+});
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  server.listen(PORT, () => {
+    console.log(`Barber-bokning kör på http://localhost:${PORT}`);
+    if (ADMIN_PASSWORD === 'admin') console.warn('VARNING: Standardlösenord för admin. Sätt ADMIN_PASSWORD innan du går live.');
+  });
+}

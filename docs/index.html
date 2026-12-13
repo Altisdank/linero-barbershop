@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="sv" data-demo data-bakgrund="vaggen">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Linero Barbershop | Barberare på Linero i Lund</title>
+  <meta name="description" content="Barberare på Vikingavägen 17E i Lund. Herrklippning, skin fade, skägg och barnklippning. Boka tid här på sidan eller kom förbi på drop-in.">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Linero Barbershop | Barberare på Linero i Lund">
+  <meta property="og:description" content="Herrklippning, skin fade, skägg och barnklippning på Vikingavägen 17E. Boka tid eller kom på drop-in.">
+  <meta property="og:image" content="img/dela.jpg">
+  <meta property="og:locale" content="sv_SE">
+  <link rel="icon" href="img/ikon-180.png">
+  <link rel="apple-touch-icon" href="img/ikon-180.png">
+  <link rel="preload" href="fonts/grenze-gotisch-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/familjen-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/linero.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"HairSalon","name":"Linero Barbershop","telephone":"+46762667550","address":{"@type":"PostalAddress","streetAddress":"Vikingavägen 17E","postalCode":"224 76","addressLocality":"Lund","addressCountry":"SE"},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":"Monday","opens":"10:00","closes":"19:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":"Tuesday","opens":"10:00","closes":"19:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":"Wednesday","opens":"10:00","closes":"19:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":"Thursday","opens":"10:00","closes":"19:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":"Friday","opens":"10:00","closes":"19:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":"Saturday","opens":"10:00","closes":"19:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":"Sunday","opens":"10:00","closes":"19:00"}],"priceRange":"160-250 kr"}</script>
+  <script src="js/demo.js"></script>
+  <script type="module" src="js/site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#innehall">Hoppa till innehållet</a>
+
+  <header class="nav" id="nav">
+    <a class="nav__mark" href="#top" aria-label="Linero Barbershop, till sidans början">
+      <img src="img/logo-vit.png" width="60" height="58" alt="">
+    </a>
+    <nav class="nav__links" id="meny" aria-label="Huvudmeny">
+      <a href="#priser">Priser</a>
+      <a href="#klippningar">Klippningar</a>
+      <a href="#besok">Hitta hit</a>
+      <a href="#fragor">Frågor</a>
+    </nav>
+    <a class="btn btn--primary nav__boka" href="#boka">Boka tid</a>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="meny">Meny</button>
+  </header>
+
+  <div class="backdrop" aria-hidden="true">
+    <picture>
+      <source media="(max-width: 700px)" srcset="media/vikingavagen-hog.webp">
+      <img src="media/vikingavagen-bred.webp" alt="" width="1920" height="1026" decoding="async">
+    </picture>
+  </div>
+
+  <main id="innehall">
+
+    <section class="hero" id="top">
+      <div class="hero__stage">
+        <canvas id="stolpe" aria-hidden="true"></canvas>
+      </div>
+      <div class="wrap hero__text">
+        <h1>Barberare på Linero i Lund</h1>
+        <p class="hero__lead">Herrklippning 200 kr. Öppet alla dagar 10-19 på Vikingavägen 17E.</p>
+        <div class="actions">
+          <a class="btn btn--primary" href="#boka">Boka tid</a>
+          <a class="btn btn--ghost" href="tel:+46762667550">Ring 076 266 75 50</a>
+        </div>
+        <p class="status" id="status" hidden></p>
+      </div>
+      <button class="pause" id="paus" type="button" aria-pressed="false" hidden>Pausa rörelsen</button>
+    </section>
+
+    <section class="band band--light" id="priser">
+      <div class="wrap">
+        <div class="head">
+          <h2>Priser</h2>
+          <p>Skin fade och taper kostar som en vanlig klippning. Välj en behandling för att boka den.</p>
+        </div>
+        <ul class="prices">
+        <li class="price"><a href="#boka" data-service="1">
+          <div class="price__what"><h3>Herrklippning</h3><p>Klassiskt, skin fade eller taper.</p></div>
+          <p class="price__sum">200 kr</p>
+        </a></li>
+        <li class="price"><a href="#boka" data-service="2">
+          <div class="price__what"><h3>Hår och skägg</h3><p>Klippning och skäggtrimning i samma besök.</p></div>
+          <p class="price__sum">250 kr</p>
+        </a></li>
+        <li class="price"><a href="#boka" data-service="3">
+          <div class="price__what"><h3>Skäggtrimning</h3><p>Linjer, konturer och längd.</p></div>
+          <p class="price__sum">160 kr</p>
+        </a></li>
+        <li class="price"><a href="#boka" data-service="4">
+          <div class="price__what"><h3>Barnklippning</h3><p>Barn upp till 10 år.</p></div>
+          <p class="price__sum">180 kr</p>
+        </a></li>
+        <li class="price"><a href="#boka" data-service="5">
+          <div class="price__what"><h3>Pensionär</h3><p>Vardagar mellan 10 och 13.</p></div>
+          <p class="price__sum">170 kr</p>
+        </a></li>
+        </ul>
+        <p class="aside">Rakning med varm handduk gör vi också. Ring 076 266 75 50 så berättar vi mer.</p>
+      </div>
+    </section>
+
+    <section class="band band--dark" id="klippningar">
+      <div class="wrap">
+        <div class="head head--row">
+          <h2>Klippningar från stolen</h2>
+          <div class="rail-nav">
+            <button class="round" type="button" id="rail-prev" aria-label="Visa föregående bilder"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button class="round" type="button" id="rail-next" aria-label="Visa nästa bilder"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <ul class="rail" id="rail" tabindex="0" aria-label="Bilder på klippningar, bläddra i sidled">
+        <li><img src="img/klippning-slickback-480.webp" srcset="img/klippning-slickback-480.webp 480w, img/klippning-slickback-800.webp 800w" sizes="(min-width: 900px) 27vw, 62vw" width="480" height="600" alt="Bakåtkammad klippning med låg fade och kort skägg"></li>
+        <li><img src="img/skin-fade-480.webp" srcset="img/skin-fade-480.webp 480w, img/skin-fade-768.webp 768w" sizes="(min-width: 900px) 27vw, 62vw" width="480" height="600" loading="lazy" decoding="async" alt="Skin fade i sidorna med kort skägg"></li>
+        <li><img src="img/lockig-taper-480.webp" srcset="img/lockig-taper-480.webp 480w, img/lockig-taper-768.webp 768w" sizes="(min-width: 900px) 27vw, 62vw" width="480" height="600" loading="lazy" decoding="async" alt="Lockigt hår med taper i nacken"></li>
+        <li><img src="img/gra-sidbena-480.webp" srcset="img/gra-sidbena-480.webp 480w, img/gra-sidbena-768.webp 768w" sizes="(min-width: 900px) 27vw, 62vw" width="480" height="600" loading="lazy" decoding="async" alt="Grått hår med sidbena och kort skägg"></li>
+        <li><img src="img/barnklippning-480.webp" srcset="img/barnklippning-480.webp 480w, img/barnklippning-800.webp 800w" sizes="(min-width: 900px) 27vw, 62vw" width="480" height="600" loading="lazy" decoding="async" alt="Barnklippning med fade och uppkammad lugg"></li>
+        <li><img src="img/fade-skagg-480.webp" srcset="img/fade-skagg-480.webp 480w, img/fade-skagg-768.webp 768w" sizes="(min-width: 900px) 27vw, 62vw" width="480" height="600" loading="lazy" decoding="async" alt="Mörkt hår med fade och formklippt skägg"></li>
+        <li><img src="img/blond-bakatkammad-480.webp" srcset="img/blond-bakatkammad-480.webp 480w, img/blond-bakatkammad-800.webp 800w" sizes="(min-width: 900px) 27vw, 62vw" width="480" height="600" loading="lazy" decoding="async" alt="Blont, bakåtkammat hår med kort nacke"></li>
+        <li><img src="img/afro-taper-480.webp" width="480" height="600" loading="lazy" decoding="async" alt="Afro med taper i sidorna"></li>
+        <li><img src="img/klassisk-herr-480.webp" srcset="img/klassisk-herr-480.webp 480w, img/klassisk-herr-768.webp 768w" sizes="(min-width: 900px) 27vw, 62vw" width="480" height="600" loading="lazy" decoding="async" alt="Klassisk kort herrklippning"></li>
+        <li><img src="img/kort-fade-skagg-480.webp" srcset="img/kort-fade-skagg-480.webp 480w, img/kort-fade-skagg-768.webp 768w" sizes="(min-width: 900px) 27vw, 62vw" width="480" height="600" loading="lazy" decoding="async" alt="Kort klippning med fade och helskägg"></li>
+        <li><img src="img/textur-lugg-480.webp" srcset="img/textur-lugg-480.webp 480w, img/textur-lugg-768.webp 768w" sizes="(min-width: 900px) 27vw, 62vw" width="480" height="600" loading="lazy" decoding="async" alt="Klippning med textur och kort lugg"></li>
+        <li><img src="img/fade-helskagg-480.webp" srcset="img/fade-helskagg-480.webp 480w, img/fade-helskagg-768.webp 768w" sizes="(min-width: 900px) 27vw, 62vw" width="480" height="600" loading="lazy" decoding="async" alt="Fade med välansat helskägg"></li>
+      </ul>
+    </section>
+
+    <section class="band band--light" id="besok">
+      <div class="wrap split">
+        <div class="split__text">
+          <h2>Öppettider och adress</h2>
+          <dl class="facts">
+            <div>
+              <dt>Öppet</dt>
+              <dd class="hours"><span class="hours__row"><span>Alla dagar</span> <span>10-19</span></span></dd>
+            </div>
+            <div>
+              <dt>Adress</dt>
+              <dd>Vikingavägen 17E, 224 76 Lund<br><a class="link" href="https://www.google.com/maps/search/?api=1&amp;query=Vikingav%C3%A4gen%2017E%2C%20224%2076%20Lund" rel="noopener">Visa vägen i Google Maps</a></dd>
+            </div>
+            <div>
+              <dt>Telefon</dt>
+              <dd><a class="link" href="tel:+46762667550">076 266 75 50</a></dd>
+            </div>
+            <div>
+              <dt>Drop-in</dt>
+              <dd>Kom förbi när det passar. Har vi en ledig stol sätter du dig direkt. Parkering finns i närområdet.</dd>
+            </div>
+          </dl>
+        </div>
+        <figure class="film" data-film>
+          <video muted loop playsinline preload="none" poster="media/in-i-salongen.webp" width="720" height="1080" aria-label="Film utan ljud: från luften över Linero, fram till dörren på Vikingavägen 17E och in i salongen">
+            <source src="media/in-i-salongen.mp4" type="video/mp4">
+          </video>
+          <button class="film__btn film__pause" type="button" aria-pressed="false">Spela filmen</button>
+        </figure>
+      </div>
+    </section>
+
+    <section class="band band--moss" id="vaggen">
+      <div class="wrap wall">
+        <div class="wall__media">
+          <img src="media/vaggen-hel-480.webp" srcset="media/vaggen-hel-480.webp 480w, media/vaggen-hel-720.webp 720w" sizes="(min-width: 900px) 27vw, 46vw" width="480" height="720" loading="lazy" decoding="async" alt="Väggmålningen i Linero Barbershop: Vikingavägen och husen på Linero målade över en hel vägg">
+          <figure class="film" data-film>
+            <video muted loop playsinline preload="none" poster="media/vaggmalningen.webp" width="720" height="1080" aria-label="Film utan ljud: närbilder på väggmålningen av Linero i salongen">
+              <source src="media/vaggmalningen.mp4" type="video/mp4">
+            </video>
+            <button class="film__btn film__pause" type="button" aria-pressed="false">Spela filmen</button>
+          </figure>
+        </div>
+        <div class="wall__text">
+          <h2 class="spray">Hela Linero på väggen</h2>
+          <p class="big">Ena väggen i salongen är en målning av området: Vikingavägen, husen, bussen och fotbollsplanen.</p>
+          <p>Leta upp din egen port medan du väntar på din tur.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band--light" id="boka">
+      <div class="wrap">
+        <div class="head">
+          <h2>Boka tid</h2>
+          <p id="boka-intro">Välj behandling, dag och tid. Det tar en minut.</p>
+        </div>
+        <noscript><p class="hint">Bokningen behöver JavaScript. Ring 076 266 75 50 så bokar vi åt dig.</p></noscript>
+        <div class="book" id="book">
+          <div class="book__steps">
+            <fieldset class="step" id="steg-behandling">
+              <legend>Behandling</legend>
+              <div class="choices" id="val-behandling"></div>
+            </fieldset>
+            <fieldset class="step" id="steg-barberare" hidden>
+              <legend>Barberare</legend>
+              <div class="chips" id="val-barberare"></div>
+            </fieldset>
+            <fieldset class="step" id="steg-dag" disabled>
+              <legend>Dag</legend>
+              <div class="days" id="val-dag"></div>
+            </fieldset>
+            <fieldset class="step" id="steg-tid" disabled>
+              <legend>Tid</legend>
+              <div class="times" id="val-tid" aria-live="polite"><p class="hint">Välj behandling först.</p></div>
+            </fieldset>
+          </div>
+          <form class="book__card" id="bokning" novalidate>
+            <h3>Din bokning</h3>
+            <dl class="summary">
+              <div><dt>Behandling</dt><dd id="sum-behandling">Inte vald</dd></div>
+              <div><dt>Tid</dt><dd id="sum-tid">Inte vald</dd></div>
+              <div><dt>Pris</dt><dd id="sum-pris">0 kr</dd></div>
+            </dl>
+            <label class="field">Namn
+              <input name="name" autocomplete="name" required minlength="2" maxlength="80">
+              <span class="field__err" id="err-name"></span>
+            </label>
+            <label class="field">Mobilnummer
+              <input name="phone" type="tel" autocomplete="tel" inputmode="tel" required>
+              <span class="field__err" id="err-phone"></span>
+            </label>
+            <label class="field">E-post <span class="field__opt">för kvitto, valfritt</span>
+              <input name="email" type="email" autocomplete="email">
+              <span class="field__err" id="err-email"></span>
+            </label>
+            <button class="btn btn--primary btn--wide" type="submit" id="boka-knapp" disabled>Bekräfta bokningen</button>
+            <p class="book__note" id="betalrad">Du betalar i salongen.</p>
+            <p class="book__err" id="boka-fel" role="alert"></p>
+          </form>
+          <div class="book__done" id="klar" hidden tabindex="-1">
+            <h3 id="klar-rubrik">Tiden är bokad</h3>
+            <p id="klar-text"></p>
+            <button class="btn btn--line" type="button" id="klar-ny">Boka en tid till</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band band--paper" id="fragor">
+      <div class="wrap">
+        <h2>Frågor och svar</h2>
+        <div class="faq">
+          <div><h3>Hur bokar jag en tid?</h3><p>Välj behandling, dag och tid under <a class="link" href="#boka">Boka tid</a>. Du kan också ringa 076 266 75 50.</p></div>
+          <div><h3>Kan jag komma på drop-in?</h3><p>Ja, när vi har en ledig stol. När det är mycket folk är det säkrast att boka.</p></div>
+          <div><h3>Kostar en fade extra?</h3><p>Nej. Skin fade och taper kostar som en vanlig herrklippning.</p></div>
+          <div><h3>Hur lång tid tar en klippning?</h3><p>Räkna med 30 till 60 minuter, beroende på frisyr och skägg.</p></div>
+          <div><h3>Klipper ni barn och pensionärer?</h3><p>Ja. Barn upp till 10 år och pensionärer har egna priser, se <a class="link" href="#priser">Priser</a>.</p></div>
+          <div><h3>Var ligger salongen?</h3><p>På Vikingavägen 17E på Linero i Lund. Parkering finns i närområdet.</p></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <p class="foot__address">Vikingavägen</p>
+      <svg class="foot__spray" id="spray" viewBox="0 0 1200 34" aria-hidden="true"><path pathLength="1" d="M6 20 C 150 4, 330 30, 520 15 S 860 6, 1010 19 S 1150 24, 1194 12"/></svg>
+      <div class="foot__cols">
+        <div>
+          <h3>Öppet</h3>
+          <p class="hours"><span class="hours__row"><span>Alla dagar</span> <span>10-19</span></span></p>
+        </div>
+        <div>
+          <h3>Kontakt</h3>
+          <p><a class="link" href="tel:+46762667550">076 266 75 50</a><br>Vikingavägen 17E<br>224 76 Lund</p>
+        </div>
+        <div>
+          <h3>Följ oss</h3>
+          <p><a class="link" href="https://instagram.com/linerobarbershop" rel="noopener">Instagram</a><br><a class="link" href="https://www.tiktok.com/@linerobarbershop" rel="noopener">TikTok</a><br><a class="link" href="https://facebook.com/linerobarbershop" rel="noopener">Facebook</a></p>
+        </div>
+        <img class="foot__mark" src="img/logo-vit.png" width="132" height="128" alt="Linero Barbershop" loading="lazy">
+      </div>
+      <p class="foot__fine">Film från Linero Barbershops Instagram.</p>
+    </div>
+  </footer>
+
+  <div class="bar" id="bar">
+    <a class="btn btn--primary" href="#boka">Boka tid</a>
+    <a class="btn btn--ghost" href="tel:+46762667550">Ring</a>
+  </div>
+</body>
+</html>

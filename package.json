@@ -1,0 +1,14 @@
+{
+  "name": "linero-barbershop",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js",
+    "forhandsvisning": "node bygg-forhandsvisning.mjs"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

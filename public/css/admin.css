@@ -1,0 +1,34 @@
+/* Adminsidan: samma typsnitt och färger som hemsidan (tokens.css), men tätare. */
+*, *::before, *::after { box-sizing: border-box; }
+html { overflow-x: clip; }
+body { margin: 0; overflow-x: clip; font: 400 1.0625rem/1.5 var(--text); color: var(--svart); background: var(--papper); }
+h1, h2 { font-family: var(--rubrik); font-weight: 800; margin: 0; }
+h1 { font-size: 1.75rem; margin-right: auto; }
+h2 { font-size: 1.5rem; margin-bottom: 1rem; }
+:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+.top { display: flex; align-items: center; gap: 1rem; padding: .75rem var(--edge); background: var(--svart); color: var(--vit); }
+.top img { display: block; }
+.back { color: var(--vit); }
+main { width: min(100% - 2 * var(--edge), 70rem); margin: 2rem auto 4rem; display: grid; gap: 1.5rem; }
+section { background: var(--vit); color: var(--svart); padding: clamp(1.25rem, 3vw, 2rem); }
+.help { color: var(--gra); margin: -.5rem 0 1rem; max-width: 44em; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: .65rem .75rem .65rem 0; border-bottom: 1px solid var(--linje); white-space: nowrap; }
+th { font-weight: 600; color: var(--gra); }
+tr.cancelled td { color: var(--gra); text-decoration: line-through; }
+.rows { display: grid; gap: .6rem; margin-bottom: 1rem; }
+.row { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; padding-bottom: .6rem; border-bottom: 1px solid var(--linje); }
+.row label { display: grid; gap: .2rem; font-size: .9375rem; color: var(--gra); }
+.row label.check { display: flex; align-items: center; gap: .4rem; min-height: 2.75rem; }
+.row input[type="text"], .row input[type="number"], .row input[type="time"] { min-height: 2.75rem; padding: 0 .7rem; border: 1.5px solid var(--ram); border-radius: var(--r); font: inherit; color: var(--svart); background: var(--vit); }
+.row input[type="number"] { width: 6rem; }
+.row input.wide { width: min(22rem, 70vw); }
+.row input[type="checkbox"] { width: 1.25rem; height: 1.25rem; }
+.row strong { min-width: 5rem; align-self: center; }
+.btn { min-height: 2.75rem; padding: 0 1.1rem; border-radius: 999px; border: 1.5px solid var(--svart); background: var(--svart); color: var(--vit); font: 600 1rem/1 var(--text); cursor: pointer; }
+.btn:hover { background: var(--vit); color: var(--svart); }
+.btn.quiet { background: var(--vit); color: var(--svart); }
+.btn.quiet:hover { background: var(--svart); color: var(--vit); }
+.saved { color: var(--gra); align-self: center; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Admin | Linero Barbershop</title>
+  <link rel="icon" href="/img/ikon-180.png">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <script type="module" src="/admin.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a href="/" aria-label="Till hemsidan"><img src="/img/logo-vit.png" width="52" height="50" alt=""></a>
+    <h1>Admin</h1>
+    <a class="back" href="/">Visa hemsidan</a>
+  </header>
+  <main>
+    <section>
+      <h2>Kommande bokningar</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Dag</th><th>Tid</th><th>Behandling</th><th>Stol</th><th>Kund</th><th>Telefon</th><th><span class="sr">Åtgärd</span></th></tr></thead>
+        <tbody id="bookings"></tbody>
+      </table></div>
+    </section>
+    <section>
+      <h2>Behandlingar och priser</h2>
+      <p class="help">Det som står här visas direkt på hemsidan. Ett tidsfönster gör att behandlingen bara går att boka de tiderna.</p>
+      <div id="services" class="rows"></div>
+      <button class="btn" id="add-service" type="button">Lägg till behandling</button>
+    </section>
+    <section>
+      <h2>Barberare</h2>
+      <p class="help">Byt ”Stol 1” och ”Stol 2” till era namn, så får kunden välja barberare när hen bokar.</p>
+      <div id="barbers" class="rows"></div>
+      <button class="btn" id="add-barber" type="button">Lägg till barberare</button>
+    </section>
+    <section>
+      <h2>Öppettider</h2>
+      <div id="hours" class="rows"></div>
+    </section>
+  </main>
+</body>
+</html>

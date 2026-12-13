@@ -26,6 +26,8 @@ const saveSetting = (key, value) => db.prepare('INSERT INTO settings (key, value
 // Ingen tid bokas utan betalning. Kort (Stripe) när nycklarna är satta, annars Swish till salongens nummer om det är inlagt.
 // Finns ingetdera är bokningen på nätet stängd. ALLOW_UNPAID=1 släpper igenom obetalda bokningar, bara för provkörning.
 const payMode = () => (paymentsEnabled() ? 'kort' : cleanSwishNumber(setting('swish_number')) ? 'swish' : process.env.ALLOW_UNPAID ? 'salong' : 'stangd');
+// Bokningen på hemsidan kan stängas av helt (admin, Betalning). Då visas ingen bokning, bara telefon och drop-in.
+const bookingOn = () => setting('booking_on') === '1';
 const deposit = () => Math.max(0, Number.parseInt(setting('deposit_sek'), 10) || 0);
 
 // Enkel spärr mot att någon fyller kalendern: högst sex bokningsförsök per adress på tio minuter.
@@ -113,6 +115,7 @@ async function api(req, res, url) {
       payOnline: paymentsEnabled(),
       pay: payMode(),
       deposit_sek: deposit(),
+      booking: bookingOn(),
     });
   }
   if (route === 'GET /api/slots') {
@@ -121,6 +124,7 @@ async function api(req, res, url) {
     return send(res, 200, slots.map(({ start_min, label }) => ({ start_min, label })));
   }
   if (route === 'POST /api/bookings') {
+    if (!bookingOn()) return send(res, 503, { error: 'Bokningen på nätet är avstängd. Ring 076 266 75 50 så bokar vi din tid.' });
     if (tooMany(req)) return send(res, 429, { error: 'För många bokningar på kort tid. Vänta en stund eller ring 076 266 75 50.' });
     const b = await readJson(req);
     const pay = payMode();
@@ -214,14 +218,15 @@ async function api(req, res, url) {
       const dep = b.deposit_sek === undefined ? deposit() : int(b.deposit_sek === '' ? 0 : b.deposit_sek);
       if (!(dep >= 0 && dep <= 100000)) return send(res, 400, { error: 'Depositionen ska vara ett belopp i hela kronor, eller 0 för hela priset.' });
       saveSetting('swish_number', number); saveSetting('deposit_sek', dep);
-      return send(res, 200, { ok: true, swish_number: number, deposit_sek: dep, pay: payMode() });
+      if (b.booking_on !== undefined) saveSetting('booking_on', b.booking_on ? '1' : '0');
+      return send(res, 200, { ok: true, swish_number: number, deposit_sek: dep, pay: payMode(), booking_on: bookingOn() });
     }
     if (route === 'GET /api/admin/config') {
       return send(res, 200, {
         services: db.prepare('SELECT * FROM services ORDER BY id').all(),
         barbers: db.prepare('SELECT * FROM barbers ORDER BY id').all(),
         hours: db.prepare('SELECT * FROM hours ORDER BY weekday').all(),
-        swish_number: setting('swish_number'), deposit_sek: deposit(), pay: payMode(), stripe: paymentsEnabled(),
+        swish_number: setting('swish_number'), deposit_sek: deposit(), pay: payMode(), stripe: paymentsEnabled(), booking_on: bookingOn(),
       });
     }
     if (route === 'POST /api/admin/services') {
@@ -290,18 +295,21 @@ function hourGroups() {
 }
 
 /** Startsidan med priser och öppettider ur databasen, så att admin är enda källan. */
-export function renderIndex() {
-  const html = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');
+export function renderIndex({ booking } = {}) {
+  const on = booking ?? bookingOn();   // förhandsbygget kan välja själv, annars gäller admin
+  // Delar som bara gäller med eller utan bokning står mellan märken i sidan: rätt halva behålls.
+  const html = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8')
+    .replace(/<!--OM_BOKNING-->([\s\S]*?)<!--ANNARS-->([\s\S]*?)<!--SLUT-->/g, (_, yes, no) => (on ? yes : no));
   const services = db.prepare('SELECT * FROM services WHERE active=1 ORDER BY id').all();
   const groups = hourGroups();
   const sentence = groups.length === 1 && groups[0].label === 'Alla dagar'
     ? `Öppet alla dagar ${groups[0].text}`
     : 'Öppet ' + groups.filter((g) => g.text !== 'Stängt').map((g) => `${g.label.toLowerCase()} ${g.text}`).join(', ');
   const priceRows = services.map((sv) => `
-        <li class="price"><a href="#boka" data-service="${sv.id}">
+        <li class="price">${on ? `<a href="#boka" data-service="${sv.id}">` : '<div class="price__row">'}
           <div class="price__what"><h3>${esc(sv.name)}</h3>${sv.note ? `<p>${esc(sv.note)}</p>` : ''}</div>
           <p class="price__sum">${sv.price_sek} kr</p>
-        </a></li>`).join('');
+        ${on ? '</a>' : '</div>'}</li>`).join('');
   const hoursRows = groups.map((g) => `<span class="hours__row"><span>${esc(g.label)}</span> <span>${esc(g.text)}</span></span>`).join('');
   const gallery = listGallery(GALLERY).map((g, i) => (g.typ === 'film'
     ? `<li><video src="/galleri/${encodeURIComponent(g.fil)}" muted loop playsinline preload="metadata" aria-label="${esc(g.text || 'Klipp från salongen')}"></video></li>`

@@ -1,6 +1,7 @@
 // Bygger en statisk förhandsversion i docs/ som går att visa på GitHub Pages.
 // Där finns ingen server, så bokningen går i demoläge: tiderna räknas i webbläsaren och inget sparas.
 // Kör: npm run forhandsvisning
+// Bokningen är avstängd tills betalsättet är bestämt. BOKNING=1 npm run forhandsvisning bygger med bokningen i demoläge.
 process.env.DB_FILE = ':memory:';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 const { renderIndex } = await import('./server.js');
 const { openDb } = await import('./db.js');
 
+const BOKNING = process.env.BOKNING === '1';
 const root = path.dirname(fileURLToPath(import.meta.url));
 const out = path.join(root, 'docs');
 fs.rmSync(out, { recursive: true, force: true });
@@ -15,7 +17,7 @@ fs.cpSync(path.join(root, 'public'), out, { recursive: true, filter: (f) => !/ad
 
 // Sökvägar som börjar vid webbplatsens rot görs relativa, så att sidan fungerar i en undermapp.
 const DIRS = '(css|js|img|media|fonts|galleri)';
-let html = renderIndex()
+let html = renderIndex({ booking: BOKNING })
   .replace(new RegExp(`(["'\\s,])/${DIRS}/`, 'g'), '$1$2/')
   .replace('<html lang="sv"', '<html lang="sv" data-demo')
   .replace(' <a class="link" href="/admin">För personal</a>', '')
@@ -31,7 +33,7 @@ fs.writeFileSync(path.join(out, 'demo-info.json'), JSON.stringify({
   services: db.prepare('SELECT id, name, duration_min, price_sek, note, weekdays_only, from_min, to_min FROM services WHERE active=1 ORDER BY id').all(),
   barbers: [],
   hours: db.prepare('SELECT weekday, open_min, close_min, closed FROM hours ORDER BY weekday').all(),
-  payOnline: true, pay: 'kort', deposit_sek: 0,
+  payOnline: true, pay: 'kort', deposit_sek: 0, booking: BOKNING,
 }));
 
 // Demoläget: svarar på sidans API-anrop i webbläsaren.
@@ -78,7 +80,8 @@ fs.writeFileSync(path.join(out, 'js', 'demo.js'), `// Förhandsversion utan serv
     const note = document.createElement('p');
     note.className = 'hint';
     note.textContent = 'Förhandsversion: bokningen går att prova, men inget sparas.';
-    document.getElementById('book').before(note);
+    const book = document.getElementById('book');
+    if (book) book.before(note);
   });
 })();
 `);

@@ -41,6 +41,7 @@
     const note = document.createElement('p');
     note.className = 'hint';
     note.textContent = 'Förhandsversion: bokningen går att prova, men inget sparas.';
-    document.getElementById('book').before(note);
+    const book = document.getElementById('book');
+    if (book) book.before(note);
   });
 })();

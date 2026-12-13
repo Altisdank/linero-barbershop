@@ -30,17 +30,13 @@ Folk på Linero och i Lund ska se pris och öppettider direkt och kunna boka en 
 - `/?tema=jul`, `nyar` eller `bus` visar ett tema oavsett datum. Datumen står i `season()` i `public/js/site.js`, förloppen i `story()` i `public/js/pole.js`.
 
 ## Logga-filmen (2026-12-13)
-Salongens logga-film (`public/media/linero-logga.mp4`, 720x1280, 31,4 s med ljud, gjord för att gå runt sömlöst) ligger direkt efter första skärmen. Filen är oförändrad. Hur den beter sig står i `public/js/loggafilm.js`:
-- Den går runt, startar tyst och spelas bara när den syns. Vid minskad rörelse visas stillbilden.
-- Ljudet följer scrollen: 30 % av vald volym när avsnittet är en skärm bort, hela den valda volymen när det är mitt i bild. Filmen börjar strax innan den syns, så att musiken hinner tona in.
-- På iPhone får en sida inte ändra en films volym, så ljudet går genom en volymratt i Web Audio.
-- Musiken: ägaren behöver ha rätt att använda den på hemsidan.
+Salongens logga-film (`public/media/linero-logga.mp4`, 720x1280, 31,4 s, gjord för att gå runt sömlöst) ligger direkt efter första skärmen. Bilden är oförändrad. Ägaren har tagit bort musiken helt, så filen har inget ljudspår och sidan har inga ljudreglage. Filmen går runt, spelas bara när den syns och kan pausas. Vid minskad rörelse visas stillbilden. Koden står i `public/js/loggafilm.js`.
 
 ## Bildraden (2026-12-13)
 Den man har bläddrat till står i mitten och är störst, de andra är mindre och dämpade. Man bläddrar med pilknapparna, genom att dra, med piltangenterna eller genom att klicka på en bild. Ett klipp spelas bara när det står i mitten. Bilder och klipp ligger i `public/galleri/` och sköts från adminsidan (se README).
 
-## Musiken i logga-filmen (ändrat 2026-12-13)
-Ägaren vill att musiken är igång från början men låg, med en volymkontroll på loggan. Volymen börjar på 30 %, och reglaget höjer. Webbläsare släpper inte fram ljud förrän besökaren har rört sidan, så ljudet kommer vid första tryck eller klick var som helst, eller direkt där webbläsaren tillåter det. Valet (av, på, volym) sparas till nästa besök.
+## Bokningen är avstängd (2026-12-13)
+Ägaren vill bestämma betalsätt först. Tills dess visas ingen bokning: huvudknappen ringer salongen, priserna är vanliga rader och frågan om bokning svarar med telefon och drop-in. Bokningen slås på igen under Betalning i admin.
 
 ## Betalning (2026-12-13)
 Ägarens krav: ingen tid ska gå att boka utan att kunden betalar hela priset eller en deposition, så att ingen kan boka upp kalendern och utebli. Se README för lägena (Stripe, Swish till numret med avprickning inom 30 minuter, annars stängt). Swish-formaten (QR-kodens text och `swish://`-länken) är hämtade ur öppen källkod (paketen swish-qr och swish_qr) och inte provade mot Swish-appen: prova med en riktig telefon innan sidan går skarpt.
@@ -58,9 +54,9 @@ Svart och vitt från salongen, rött och blått från stolpen, mossgrönt och ly
 - Familjen Grotesk: text, små rubriker och priser. Svenskt typsnitt.
 
 ## Upplägg
-1. Första skärmen: rubrik, pris och öppettider, Boka tid och Ring, scenen med stolpen och busungen.
-1b. Logga-filmen, med ljud som följer scrollen.
-2. Priser: varje rad är en länk som väljer behandlingen i bokningen.
+1. Första skärmen: rubrik, pris och öppettider, Ring och Se priserna (Boka tid och Ring när bokningen är på), scenen med stolpen och busungen.
+1b. Logga-filmen, utan ljud.
+2. Priser: vanliga rader. När bokningen är på är varje rad en länk som väljer behandlingen.
 3. Klippningar: rad med salongens egna bilder.
 4. Öppettider och adress, med filmen från luften in i salongen.
 5. Väggmålningen: hela väggen på bild och närbilder på film.

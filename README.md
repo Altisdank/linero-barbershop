@@ -2,6 +2,8 @@
 
 Hemsida med bokning och betalning vid bokning. Kräver Node 22.13 eller senare. Inga paket behöver installeras.
 
+**Bokningen är avstängd just nu**, tills betalsättet är bestämt. Sidan visar priser, bilder, öppettider och telefonnummer. Slå på den under Betalning i admin ("Visa bokningen på hemsidan").
+
 ## Starta
     ADMIN_PASSWORD=ditt-lösen npm start
 

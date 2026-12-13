@@ -86,8 +86,8 @@ else if (!calm.matches) {
   });
 }
 
-/* ---------- Logga-filmen med ljud som följer scrollen ---------- */
-mountLogoFilm($('marke'), $('logga-film'), $('ljud'), $('logga-paus'), $('volym'), { still: calm.matches });
+/* ---------- Logga-filmen, utan ljud ---------- */
+mountLogoFilm($('marke'), $('logga-film'), $('logga-paus'), { still: calm.matches });
 
 /* ---------- Skaparraden står alltid kvar ----------
    Sidan är gjord av AltisDank. Raden sätts tillbaka om den tas bort eller göms. */
@@ -188,7 +188,7 @@ const barObserver = new IntersectionObserver((entries) => {
   entries.forEach((e) => (e.isIntersecting ? seen.add(e.target.id) : seen.delete(e.target.id)));
   bar.classList.toggle('is-on', seen.size === 0);
 }, { threshold: 0.12 });
-[hero, $('boka')].forEach((el) => barObserver.observe(el));
+[hero, $('boka')].filter(Boolean).forEach((el) => barObserver.observe(el));   // bokningen finns bara när den är påslagen
 
 /* ---------- Sprejstrecket under adressen dras en gång, när sidfoten syns ---------- */
 const spray = $('spray');
@@ -222,7 +222,7 @@ function showStatus(info) {
 
 fetch('/api/info').then((r) => r.json()).then((info) => {
   showStatus(info);
-  startBooking(info);
+  if ($('book')) startBooking(info);
 }).catch(() => {
-  $('val-behandling').innerHTML = '<p class="hint">Bokningen går inte att nå just nu. Ring 076 266 75 50 så bokar vi åt dig.</p>';
+  if ($('val-behandling')) $('val-behandling').innerHTML = '<p class="hint">Bokningen går inte att nå just nu. Ring 076 266 75 50 så bokar vi åt dig.</p>';
 });

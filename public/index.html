@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Linero Barbershop | Barberare på Linero i Lund</title>
-  <meta name="description" content="Barberare på Vikingavägen 17E i Lund. Herrklippning, skin fade, skägg och barnklippning. Boka tid här på sidan eller kom förbi på drop-in.">
+  <!--OM_BOKNING--><meta name="description" content="Barberare på Vikingavägen 17E i Lund. Herrklippning, skin fade, skägg och barnklippning. Boka tid här på sidan eller kom förbi på drop-in."><!--ANNARS--><meta name="description" content="Barberare på Vikingavägen 17E i Lund. Herrklippning, skin fade, skägg och barnklippning. Ring 076 266 75 50 eller kom förbi på drop-in."><!--SLUT-->
   <meta name="theme-color" content="#000000">
   <meta name="author" content="AltisDank">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Linero Barbershop | Barberare på Linero i Lund">
-  <meta property="og:description" content="Herrklippning, skin fade, skägg och barnklippning på Vikingavägen 17E. Boka tid eller kom på drop-in.">
+  <meta property="og:description" content="Herrklippning, skin fade, skägg och barnklippning på Vikingavägen 17E. Ring eller kom på drop-in.">
   <meta property="og:image" content="/img/dela.jpg">
   <meta property="og:locale" content="sv_SE">
   <link rel="icon" href="/img/ikon-180.png">
@@ -33,7 +33,7 @@
       <a href="#besok">Hitta hit</a>
       <a href="#fragor">Frågor</a>
     </nav>
-    <a class="btn btn--primary nav__boka" href="#boka">Boka tid</a>
+    <!--OM_BOKNING--><a class="btn btn--primary nav__boka" href="#boka">Boka tid</a><!--ANNARS--><a class="btn btn--primary nav__boka" href="tel:+46762667550">Ring och boka</a><!--SLUT-->
     <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="meny">Meny</button>
   </header>
 
@@ -54,8 +54,9 @@
         <h1>Barberare på Linero i Lund</h1>
         <p class="hero__lead"><!--FORSTA_PRIS-->. <!--OPPET_MENING--> på Vikingavägen 17E.</p>
         <div class="actions">
-          <a class="btn btn--primary" href="#boka">Boka tid</a>
-          <a class="btn btn--ghost" href="tel:+46762667550">Ring 076 266 75 50</a>
+          <!--OM_BOKNING--><a class="btn btn--primary" href="#boka">Boka tid</a>
+          <a class="btn btn--ghost" href="tel:+46762667550">Ring 076 266 75 50</a><!--ANNARS--><a class="btn btn--primary" href="tel:+46762667550">Ring 076 266 75 50</a>
+          <a class="btn btn--ghost" href="#priser">Se priserna</a><!--SLUT-->
         </div>
         <p class="status" id="status" hidden></p>
       </div>
@@ -64,13 +65,9 @@
 
     <section class="mark" id="marke" aria-label="Lineros logga">
       <div class="mark__frame">
-        <video id="logga-film" muted loop playsinline preload="metadata" poster="/media/linero-logga.webp" width="720" height="1280" aria-label="Film: Lineros logga sprängs ut ur en vägg, slår i takt med musiken och sugs tillbaka in i väggen">
+        <video id="logga-film" muted loop playsinline preload="metadata" poster="/media/linero-logga.webp" width="720" height="1280" aria-label="Film utan ljud: Lineros logga sprängs ut ur en vägg och sugs tillbaka in i väggen">
           <source src="/media/linero-logga.mp4" type="video/mp4">
         </video>
-        <div class="mark__controls" hidden>
-          <label class="mark__volume">Volym <input type="range" id="volym" min="0" max="100" step="1" value="30"></label>
-          <button class="btn btn--primary mark__sound" id="ljud" type="button" aria-pressed="false">Ljud på</button>
-        </div>
         <button class="film__btn film__pause mark__pause" id="logga-paus" type="button" aria-pressed="false" hidden>Pausa filmen</button>
       </div>
     </section>
@@ -79,7 +76,7 @@
       <div class="wrap">
         <div class="head">
           <h2>Priser</h2>
-          <p>Skin fade och taper kostar som en vanlig klippning. Välj en behandling för att boka den.</p>
+          <p>Skin fade och taper kostar som en vanlig klippning. <!--OM_BOKNING-->Välj en behandling för att boka den.<!--ANNARS-->Ring 076 266 75 50 för att boka, eller kom förbi på drop-in.<!--SLUT--></p>
         </div>
         <ul class="prices"><!--PRISER-->
         </ul>
@@ -153,6 +150,7 @@
       </div>
     </section>
 
+<!--OM_BOKNING-->
     <section class="band band--light" id="boka">
       <div class="wrap">
         <div class="head">
@@ -223,12 +221,13 @@
         </div>
       </div>
     </section>
+    <!--ANNARS--><!--SLUT-->
 
     <section class="band band--paper" id="fragor">
       <div class="wrap">
         <h2>Frågor och svar</h2>
         <div class="faq">
-          <div><h3>Hur bokar jag en tid?</h3><p>Välj behandling, dag och tid under <a class="link" href="#boka">Boka tid</a>. Du kan också ringa 076 266 75 50.</p></div>
+          <div><h3>Hur bokar jag en tid?</h3><p><!--OM_BOKNING-->Välj behandling, dag och tid under <a class="link" href="#boka">Boka tid</a>. Du kan också ringa 076 266 75 50.<!--ANNARS-->Ring 076 266 75 50, så hittar vi en tid. Du kan också komma förbi på Vikingavägen 17E.<!--SLUT--></p></div>
           <div><h3>Kan jag komma på drop-in?</h3><p>Ja, när vi har en ledig stol. När det är mycket folk är det säkrast att boka.</p></div>
           <div><h3>Kostar en fade extra?</h3><p>Nej. Skin fade och taper kostar som en vanlig herrklippning.</p></div>
           <div><h3>Hur lång tid tar en klippning?</h3><p>Räkna med 30 till 60 minuter, beroende på frisyr och skägg.</p></div>
@@ -267,8 +266,9 @@
   <canvas class="sno" id="sno" aria-hidden="true" hidden></canvas>
 
   <div class="bar" id="bar">
-    <a class="btn btn--primary" href="#boka">Boka tid</a>
-    <a class="btn btn--ghost" href="tel:+46762667550">Ring</a>
+    <!--OM_BOKNING--><a class="btn btn--primary" href="#boka">Boka tid</a>
+    <a class="btn btn--ghost" href="tel:+46762667550">Ring</a><!--ANNARS--><a class="btn btn--primary" href="tel:+46762667550">Ring och boka</a>
+    <a class="btn btn--ghost" href="https://www.google.com/maps/search/?api=1&amp;query=Vikingav%C3%A4gen%2017E%2C%20224%2076%20Lund" rel="noopener">Hitta hit</a><!--SLUT-->
   </div>
 </body>
 </html>

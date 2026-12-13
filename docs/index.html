@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Linero Barbershop | Barberare på Linero i Lund</title>
-  <meta name="description" content="Barberare på Vikingavägen 17E i Lund. Herrklippning, skin fade, skägg och barnklippning. Boka tid här på sidan eller kom förbi på drop-in.">
+  <meta name="description" content="Barberare på Vikingavägen 17E i Lund. Herrklippning, skin fade, skägg och barnklippning. Ring 076 266 75 50 eller kom förbi på drop-in.">
   <meta name="theme-color" content="#000000">
   <meta name="author" content="AltisDank">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Linero Barbershop | Barberare på Linero i Lund">
-  <meta property="og:description" content="Herrklippning, skin fade, skägg och barnklippning på Vikingavägen 17E. Boka tid eller kom på drop-in.">
+  <meta property="og:description" content="Herrklippning, skin fade, skägg och barnklippning på Vikingavägen 17E. Ring eller kom på drop-in.">
   <meta property="og:image" content="img/dela.jpg">
   <meta property="og:locale" content="sv_SE">
   <link rel="icon" href="img/ikon-180.png">
@@ -35,7 +35,7 @@
       <a href="#besok">Hitta hit</a>
       <a href="#fragor">Frågor</a>
     </nav>
-    <a class="btn btn--primary nav__boka" href="#boka">Boka tid</a>
+    <a class="btn btn--primary nav__boka" href="tel:+46762667550">Ring och boka</a>
     <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="meny">Meny</button>
   </header>
 
@@ -56,8 +56,8 @@
         <h1>Barberare på Linero i Lund</h1>
         <p class="hero__lead">Herrklippning 200 kr. Öppet alla dagar 10-19 på Vikingavägen 17E.</p>
         <div class="actions">
-          <a class="btn btn--primary" href="#boka">Boka tid</a>
-          <a class="btn btn--ghost" href="tel:+46762667550">Ring 076 266 75 50</a>
+          <a class="btn btn--primary" href="tel:+46762667550">Ring 076 266 75 50</a>
+          <a class="btn btn--ghost" href="#priser">Se priserna</a>
         </div>
         <p class="status" id="status" hidden></p>
       </div>
@@ -66,13 +66,9 @@
 
     <section class="mark" id="marke" aria-label="Lineros logga">
       <div class="mark__frame">
-        <video id="logga-film" muted loop playsinline preload="metadata" poster="media/linero-logga.webp" width="720" height="1280" aria-label="Film: Lineros logga sprängs ut ur en vägg, slår i takt med musiken och sugs tillbaka in i väggen">
+        <video id="logga-film" muted loop playsinline preload="metadata" poster="media/linero-logga.webp" width="720" height="1280" aria-label="Film utan ljud: Lineros logga sprängs ut ur en vägg och sugs tillbaka in i väggen">
           <source src="media/linero-logga.mp4" type="video/mp4">
         </video>
-        <div class="mark__controls" hidden>
-          <label class="mark__volume">Volym <input type="range" id="volym" min="0" max="100" step="1" value="30"></label>
-          <button class="btn btn--primary mark__sound" id="ljud" type="button" aria-pressed="false">Ljud på</button>
-        </div>
         <button class="film__btn film__pause mark__pause" id="logga-paus" type="button" aria-pressed="false" hidden>Pausa filmen</button>
       </div>
     </section>
@@ -81,29 +77,29 @@
       <div class="wrap">
         <div class="head">
           <h2>Priser</h2>
-          <p>Skin fade och taper kostar som en vanlig klippning. Välj en behandling för att boka den.</p>
+          <p>Skin fade och taper kostar som en vanlig klippning. Ring 076 266 75 50 för att boka, eller kom förbi på drop-in.</p>
         </div>
         <ul class="prices">
-        <li class="price"><a href="#boka" data-service="1">
+        <li class="price"><div class="price__row">
           <div class="price__what"><h3>Herrklippning</h3><p>Klassiskt, skin fade eller taper.</p></div>
           <p class="price__sum">200 kr</p>
-        </a></li>
-        <li class="price"><a href="#boka" data-service="2">
+        </div></li>
+        <li class="price"><div class="price__row">
           <div class="price__what"><h3>Hår och skägg</h3><p>Klippning och skäggtrimning i samma besök.</p></div>
           <p class="price__sum">250 kr</p>
-        </a></li>
-        <li class="price"><a href="#boka" data-service="3">
+        </div></li>
+        <li class="price"><div class="price__row">
           <div class="price__what"><h3>Skäggtrimning</h3><p>Linjer, konturer och längd.</p></div>
           <p class="price__sum">160 kr</p>
-        </a></li>
-        <li class="price"><a href="#boka" data-service="4">
+        </div></li>
+        <li class="price"><div class="price__row">
           <div class="price__what"><h3>Barnklippning</h3><p>Barn upp till 10 år.</p></div>
           <p class="price__sum">180 kr</p>
-        </a></li>
-        <li class="price"><a href="#boka" data-service="5">
+        </div></li>
+        <li class="price"><div class="price__row">
           <div class="price__what"><h3>Pensionär</h3><p>Vardagar mellan 10 och 13.</p></div>
           <p class="price__sum">170 kr</p>
-        </a></li>
+        </div></li>
         </ul>
         <p class="aside">Rakning med varm handduk gör vi också. Ring 076 266 75 50 så berättar vi mer.</p>
       </div>
@@ -186,82 +182,13 @@
       </div>
     </section>
 
-    <section class="band band--light" id="boka">
-      <div class="wrap">
-        <div class="head">
-          <h2>Boka tid</h2>
-          <p id="boka-intro">Välj behandling, dag och tid. Det tar en minut.</p>
-        </div>
-        <noscript><p class="hint">Bokningen behöver JavaScript. Ring 076 266 75 50 så bokar vi åt dig.</p></noscript>
-        <div class="book" id="book">
-          <div class="book__steps">
-            <fieldset class="step" id="steg-behandling">
-              <legend>Behandling</legend>
-              <div class="choices" id="val-behandling"></div>
-            </fieldset>
-            <fieldset class="step" id="steg-barberare" hidden>
-              <legend>Barberare</legend>
-              <div class="chips" id="val-barberare"></div>
-            </fieldset>
-            <fieldset class="step" id="steg-dag" disabled>
-              <legend>Dag</legend>
-              <div class="days" id="val-dag"></div>
-            </fieldset>
-            <fieldset class="step" id="steg-tid" disabled>
-              <legend>Tid</legend>
-              <div class="times" id="val-tid" aria-live="polite"><p class="hint">Välj behandling först.</p></div>
-            </fieldset>
-          </div>
-          <form class="book__card" id="bokning" novalidate>
-            <h3>Din bokning</h3>
-            <dl class="summary">
-              <div><dt>Behandling</dt><dd id="sum-behandling">Inte vald</dd></div>
-              <div><dt>Tid</dt><dd id="sum-tid">Inte vald</dd></div>
-              <div><dt>Pris</dt><dd id="sum-pris">0 kr</dd></div>
-              <div id="sum-nu-rad" hidden><dt>Betalas nu</dt><dd id="sum-nu">0 kr</dd></div>
-            </dl>
-            <label class="field">Namn
-              <input name="name" autocomplete="name" required minlength="2" maxlength="80">
-              <span class="field__err" id="err-name"></span>
-            </label>
-            <label class="field">Mobilnummer
-              <input name="phone" type="tel" autocomplete="tel" inputmode="tel" required>
-              <span class="field__err" id="err-phone"></span>
-            </label>
-            <label class="field">E-post <span class="field__opt">för kvitto, valfritt</span>
-              <input name="email" type="email" autocomplete="email">
-              <span class="field__err" id="err-email"></span>
-            </label>
-            <button class="btn btn--primary btn--wide" type="submit" id="boka-knapp" disabled>Bekräfta bokningen</button>
-            <p class="book__note" id="betalrad">Du betalar i salongen.</p>
-            <p class="book__err" id="boka-fel" role="alert"></p>
-          </form>
-          <div class="book__done" id="klar" hidden tabindex="-1">
-            <h3 id="klar-rubrik">Tiden är bokad</h3>
-            <p id="klar-text"></p>
-            <div class="swish" id="swish" hidden>
-              <canvas id="swish-qr" width="264" height="264" role="img" aria-label="QR-kod att skanna med Swish-appen"></canvas>
-              <div>
-                <dl class="summary">
-                  <div><dt>Swish-nummer</dt><dd id="swish-nummer"></dd></div>
-                  <div><dt>Belopp</dt><dd id="swish-belopp"></dd></div>
-                  <div><dt>Meddelande</dt><dd id="swish-meddelande"></dd></div>
-                </dl>
-                <a class="btn btn--primary" id="swish-lank">Öppna Swish</a>
-                <p class="book__note">På mobilen öppnar knappen Swish med allt ifyllt. På datorn skannar du koden med Swish-appen. Salongen ser betalningen i sin Swish.</p>
-              </div>
-            </div>
-            <button class="btn btn--line" type="button" id="klar-ny">Boka en tid till</button>
-          </div>
-        </div>
-      </div>
-    </section>
+
 
     <section class="band band--paper" id="fragor">
       <div class="wrap">
         <h2>Frågor och svar</h2>
         <div class="faq">
-          <div><h3>Hur bokar jag en tid?</h3><p>Välj behandling, dag och tid under <a class="link" href="#boka">Boka tid</a>. Du kan också ringa 076 266 75 50.</p></div>
+          <div><h3>Hur bokar jag en tid?</h3><p>Ring 076 266 75 50, så hittar vi en tid. Du kan också komma förbi på Vikingavägen 17E.</p></div>
           <div><h3>Kan jag komma på drop-in?</h3><p>Ja, när vi har en ledig stol. När det är mycket folk är det säkrast att boka.</p></div>
           <div><h3>Kostar en fade extra?</h3><p>Nej. Skin fade och taper kostar som en vanlig herrklippning.</p></div>
           <div><h3>Hur lång tid tar en klippning?</h3><p>Räkna med 30 till 60 minuter, beroende på frisyr och skägg.</p></div>
@@ -300,8 +227,8 @@
   <canvas class="sno" id="sno" aria-hidden="true" hidden></canvas>
 
   <div class="bar" id="bar">
-    <a class="btn btn--primary" href="#boka">Boka tid</a>
-    <a class="btn btn--ghost" href="tel:+46762667550">Ring</a>
+    <a class="btn btn--primary" href="tel:+46762667550">Ring och boka</a>
+    <a class="btn btn--ghost" href="https://www.google.com/maps/search/?api=1&amp;query=Vikingav%C3%A4gen%2017E%2C%20224%2076%20Lund" rel="noopener">Hitta hit</a>
   </div>
 </body>
 </html>

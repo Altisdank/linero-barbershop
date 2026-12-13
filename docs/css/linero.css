@@ -100,7 +100,7 @@ h3, legend { font: 700 1.375rem/1.2 var(--text); }
 /* ---------- Priser: varje rad är en länk till bokningen ---------- */
 .prices { border-bottom: 1px solid var(--linje); }
 .price { border-top: 1px solid var(--linje); }
-.price a { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 1rem clamp(1.5rem, 4vw, 4rem); padding: 1.15rem 1rem; margin-inline: -1rem; text-decoration: none;
+.price a, .price__row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 1rem clamp(1.5rem, 4vw, 4rem); padding: 1.15rem 1rem; margin-inline: -1rem; text-decoration: none;
   transition: background-color .15s, transform .15s var(--ut); }
 .price a:hover { background: var(--papper); transform: translateY(-2px); }
 .price a:active { transform: translateY(0); }
@@ -294,9 +294,6 @@ h3, legend { font: 700 1.375rem/1.2 var(--text); }
 .mark::before { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--svart) 72%, transparent); }
 .mark__frame { position: relative; height: 100svh; aspect-ratio: 9 / 16; max-width: 100%; }
 .mark__frame video { width: 100%; height: 100%; object-fit: cover; }
-.mark__controls { position: absolute; right: 1rem; bottom: 1rem; display: flex; flex-direction: column; align-items: flex-end; gap: .5rem; }
-.mark__volume { display: flex; align-items: center; gap: .6rem; min-height: 3rem; padding: 0 1.1rem; border-radius: 999px; background: var(--svart); color: var(--vit); font-weight: 600; font-size: 1rem; }
-.mark__volume input { width: 7rem; accent-color: var(--rod); cursor: pointer; }
 .mark__pause { left: 1rem; bottom: 1rem; }
 
 /* filmen i sitt eget format, 9:16 */

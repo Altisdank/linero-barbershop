@@ -129,3 +129,18 @@ console.log('Alla tester gick igenom');
   assert.equal(confirmBooking(db4, lost.id), 'conflict');
   console.log('Depositionstester gick igenom');
 }
+
+// Bokningen kan vara avstängd: då finns ingen bokning på sidan, bara telefon, och priserna är inga länkar.
+{
+  process.env.DB_FILE = ':memory:';
+  const { renderIndex } = await import('./server.js');
+  const off = renderIndex();
+  assert.ok(!off.includes('id="boka"') && !off.includes('href="#boka"') && !off.includes('data-service'), 'ingen bokning ska synas när den är avstängd');
+  assert.ok(off.includes('Ring och boka') && off.includes('class="price__row"'));
+  assert.ok(!/OM_BOKNING|ANNARS|SLUT-->/.test(off), 'inga märken får bli kvar i sidan');
+  const on = renderIndex({ booking: true });
+  assert.ok(on.includes('id="boka"') && on.includes('data-service="1"') && !on.includes('Ring och boka'));
+  assert.ok(!/OM_BOKNING|ANNARS|SLUT-->/.test(on));
+  assert.ok(!off.includes('id="ljud"') && !off.includes('id="volym"'), 'inga ljudreglage');
+  console.log('Avstängningstester gick igenom');
+}

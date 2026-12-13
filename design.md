@@ -21,15 +21,23 @@ Folk på Linero och i Lund ska se pris och öppettider direkt och kunna boka en 
 - Väggmålningens del med texten "VIKINGAVÄGEN", vägen, bussen och gatlyktorna ligger fast bakom alla avsnitt efter första skärmen. Bilden är ihopsydd av tolv bildrutor ur salongens film (`public/media/vikingavagen-bred.webp` och `-hog.webp`).
 - De ljusa avsnitten blir mörka ovanpå bilden. Det görs med ett enda attribut: `data-bakgrund="vaggen"` på `<html>` i `public/index.html`. Tas attributet bort är sidan ljus som förut.
 
-## Busungen och årstiderna (tillagt 2026-12-13)
-Ägarens idé: scenen har alltid en busunge som gör något busigt, och blåljuset får honom att springa.
-- 1-25 december: en nisse sprejar "Vikingavägen" i röd färg. När ordet är färdigt börjar blåljuset blinka, han tittar bakåt mot det och springer ut till höger bakom stolpen. Det snöar över sidan.
-- 26 december-6 januari: ordet står redan på väggen. En unge i luvtröja tänder fyra raketer, och springer när blåljuset kommer.
+## Busungen och årstiderna (2026-12-13)
+Ägarens idé: scenen har alltid en busunge som gör något busigt, och blåljuset får honom att springa. Scenen går runt utan skarv: väggen är tom och busungen utanför bild både i början och i slutet av varje varv.
+- 1-25 december: en nisse går in från vänster, vänder sig mot väggen och sprejar "Vikingavägen" i röd färg. När ordet är färdigt börjar blåljuset blinka: han rycker till, tittar bakåt mot ljuset och springer ut till höger bakom stolpen. Ordet står kvar en stund, bleknar sedan bort fläckvis och rinner en aning, och så börjar det om (24 sekunder per varv). Det snöar över sidan.
+- 26 december-6 januari: ordet står kvar hela tiden. En unge i luvtröja går in, tänder fyra raketer och springer när blåljuset kommer (17 sekunder per varv).
 - Resten av året: en unge i luvtröja sprejar ordet i vit färg, med samma förlopp som nissen men utan snö.
+- Figuren är ritad med kod, med lår och smalben, över- och underarmar och ett huvud som vrids för sig, så att han går, vänder sig och springer med hela kroppen.
 - `/?tema=jul`, `nyar` eller `bus` visar ett tema oavsett datum. Datumen står i `season()` i `public/js/site.js`, förloppen i `story()` i `public/js/pole.js`.
 
-## Loggan på kakelväggen (tillagt 2026-12-13)
-Salongens åtta sekunder långa logga-film (kakel, rök, loggan som tänds) är omgjord som en scen ritad med kod (`public/js/logga.js`), eftersom filmen bara finns i 480 pixlars bredd. Den ligger direkt efter första skärmen och styrs helt av scrollen: varmt ljus över kaklet, stolpens ränder som sveper över väggen, loggan som tänds, ånga som stiger. Inget rör sig när man inte scrollar.
+## Logga-filmen (2026-12-13)
+Salongens logga-film (`public/media/linero-logga.mp4`, 720x1280, 31,4 s med ljud, gjord för att gå runt sömlöst) ligger direkt efter första skärmen. Filen är oförändrad. Hur den beter sig står i `public/js/loggafilm.js`:
+- Den går runt, startar tyst och spelas bara när den syns. Vid minskad rörelse visas stillbilden.
+- Ljudet slås på med knappen "Ljud på" och följer sedan scrollen: svagt (5 %) när avsnittet är en skärm bort, fullt när det är mitt i bild. Med ljudet på börjar filmen strax innan den syns, så att musiken hinner tona in.
+- På iPhone får en sida inte ändra en films volym, så ljudet går genom en volymratt i Web Audio.
+- Musiken: ägaren behöver ha rätt att använda den på hemsidan.
+
+## Skaparraden
+"Skapad av AltisDank" står alltid i sidfoten, liten och dämpad. Den står i sidan, och `site.js` sätter tillbaka den om den tas bort eller göms. Den ska inte tas bort.
 
 ## Färger (står i `public/css/tokens.css`)
 Svart och vitt från salongen, rött och blått från stolpen, mossgrönt och lyktgult från väggmålningen. Rött används bara för huvudknappen och sprejstrecket.
@@ -42,7 +50,7 @@ Svart och vitt från salongen, rött och blått från stolpen, mossgrönt och ly
 
 ## Upplägg
 1. Första skärmen: rubrik, pris och öppettider, Boka tid och Ring, scenen med stolpen och busungen.
-1b. Loggan på kakelväggen, som tänds med scrollen.
+1b. Logga-filmen, med ljud som följer scrollen.
 2. Priser: varje rad är en länk som väljer behandlingen i bokningen.
 3. Klippningar: rad med salongens egna bilder.
 4. Öppettider och adress, med filmen från luften in i salongen.

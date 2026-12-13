@@ -6,6 +6,7 @@
   <title>Linero Barbershop | Barberare på Linero i Lund</title>
   <meta name="description" content="Barberare på Vikingavägen 17E i Lund. Herrklippning, skin fade, skägg och barnklippning. Boka tid här på sidan eller kom förbi på drop-in.">
   <meta name="theme-color" content="#000000">
+  <meta name="author" content="AltisDank">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Linero Barbershop | Barberare på Linero i Lund">
   <meta property="og:description" content="Herrklippning, skin fade, skägg och barnklippning på Vikingavägen 17E. Boka tid eller kom på drop-in.">
@@ -63,10 +64,13 @@
       <button class="pause" id="paus" type="button" aria-pressed="false" hidden>Pausa rörelsen</button>
     </section>
 
-    <section class="mark" id="marke" aria-label="Linero Barbershop">
-      <div class="mark__stage">
-        <canvas id="logga" aria-hidden="true"></canvas>
-        <img class="mark__still" src="img/logo-vit-stor.png" width="846" height="818" alt="Linero Barbershop" loading="lazy" decoding="async">
+    <section class="mark" id="marke" aria-label="Lineros logga">
+      <div class="mark__frame">
+        <video id="logga-film" muted loop playsinline preload="metadata" poster="media/linero-logga.webp" width="720" height="1280" aria-label="Film: Lineros logga sprängs ut ur en vägg, slår i takt med musiken och sugs tillbaka in i väggen">
+          <source src="media/linero-logga.mp4" type="video/mp4">
+        </video>
+        <button class="btn btn--primary mark__sound" id="ljud" type="button" aria-pressed="false" hidden>Ljud på</button>
+        <button class="film__btn film__pause mark__pause" id="logga-paus" type="button" aria-pressed="false" hidden>Pausa filmen</button>
       </div>
     </section>
 
@@ -273,6 +277,7 @@
         <img class="foot__mark" src="img/logo-vit.png" width="132" height="128" alt="Linero Barbershop" loading="lazy">
       </div>
       <p class="foot__fine">Film från Linero Barbershops Instagram.</p>
+      <p class="foot__maker" id="skapare">Skapad av AltisDank</p>
     </div>
   </footer>
 

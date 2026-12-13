@@ -8,7 +8,7 @@ Läs `design.md` innan du ändrar utseendet.
 - `server.js`: webbserver och API. Startsidan fylls i med priser och öppettider ur databasen varje gång den hämtas, så admin är enda källan.
 - `db.js`: SQLite (inbyggd i Node). `booking.js`: lediga tider och bokning. `stripe.js`: betalning.
 - `public/index.html`, `public/css/tokens.css` (färger, typsnitt, mått), `public/css/linero.css`.
-- `public/js/pole.js`: scenen på första skärmen. `logga.js`: loggan på kakelväggen, styrd av scrollen. `site.js`: meny, filmer, bildrad. `boka.js`: bokningen.
+- `public/js/pole.js`: scenen på första skärmen. `loggafilm.js`: logga-filmen och dess ljud. `site.js`: meny, filmer, bildrad. `boka.js`: bokningen.
 - `public/admin.html`: bokningar, behandlingar, barberare, öppettider. Skyddad med lösenord (`ADMIN_PASSWORD`).
 
 ## Förhandsversionen
@@ -17,10 +17,12 @@ Läs `design.md` innan du ändrar utseendet.
 
 ## Regler
 - "Vikingavägen" i klottret är vägen genom Linero. Skriv det som ett ord och utan husnummer. Adressen 17E står bara som kontaktuppgift.
-- Scenen: stolpens fart har ett tak (`PACE`), ordet sprejas en gång, blåljuset är svagt, blinkar under tre gånger i sekunden och går över. Allt står stilla vid `prefers-reduced-motion` och när man trycker på Pausa rörelsen.
+- Scenen: stolpens fart har ett tak (`PACE`), blåljuset är svagt, blinkar under tre gånger i sekunden och går över. Scenen går runt utan skarv: kontrollera alltid sista och första bildrutan mot varandra efter en ändring (`/?scen=` stegar tiden). Allt står stilla vid `prefers-reduced-motion` och när man trycker på Pausa rörelsen.
 - Inga små etiketter över rubriker, inga spärrade versaler, inga rader med mittpunkter, inga tankstreck i texten.
 - Rubrikerna är i Great Vibes (ägarens val), klottret i Mr Dafoe. Ingen gotisk skrift: ägaren har sagt nej till den.
 - Scenen har alltid en busunge: nisse som sprejar till jul (1-25 december, med snö), unge med raketer till nyår (26 december-6 januari), unge i luvtröja som sprejar annars. Nya teman följer samma idé: någon gör något busigt och springer när blåljuset kommer.
+- Skaparraden "Skapad av AltisDank" i sidfoten ska alltid stå kvar. Ta inte bort den eller koden som sätter tillbaka den.
+- Logga-filmen (`public/media/linero-logga.mp4`) får inte kodas om eller ändras.
 - Bakgrundsbilden och det mörka temat slås på med `data-bakgrund="vaggen"` på `<html>`.
 - Inga färger utanför `tokens.css`. Inga inline-stilar: sidan har en strikt Content-Security-Policy.
 - Kunder kan inte avboka själva. Betalning sker vid bokning när Stripe-nycklarna är satta, annars i salongen.

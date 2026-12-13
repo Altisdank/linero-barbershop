@@ -6,10 +6,8 @@
 const PACE = 0.55;          // högsta fart, varv per sekund
 const IDLE = 0.035;         // lugn egen gång, varv per sekund
 const PER_PIXEL = 1 / 900;  // varv per scrollad pixel
-const SPRAY_START = 900;    // ms efter att lampan börjat tändas
 const SPRAY_TIME = 5200;    // så länge tar det att spreja ordet
-const LOOK_BACK = 1100;      // så länge tittar busungen bakåt mot blåljuset innan han springer
-const BLUE_SECONDS = 12;    // och har passerat efter så här många sekunder
+const BLUE_SECONDS = 7;     // blåljuset har passerat efter så här många sekunder
 const TILT = -7 * Math.PI / 180;
 
 // Väggens textur täcker x från -3.4 till 0.6 och y från -1.3 till 0.7 (512 pixlar per längdenhet).
@@ -36,13 +34,15 @@ uniform vec2 uTagD;     // skrivriktningen
 uniform float uTagLen;
 uniform float uSpray;   // 0 inget sprejat, 1 hela ordet
 uniform float uBlue;    // blåljusets styrka just nu
-uniform vec4 uFig;      // busungen: x, vänd (-1 vänster, 0 ryggen mot oss, 1 höger), benens fas, läge (0 borta, 1 står eller går, 2 springer)
-uniform vec3 uAim;      // vart armen pekar (x, y) och om den är lyft
+uniform vec4 uFig;      // busungen: x, kroppens vridning (-1 vänster, 0 mot väggen, 1 höger), stegens fas, gång (under 0 borta, 0 står, 1 går, 2 springer)
+uniform vec3 uAim;      // vart armen pekar (x, y) och hur mycket den är lyft (0 till 1)
 uniform float uLook;    // 0 unge i luvtröja, 1 nisse
 uniform float uFw;      // nyårsraketernas klocka i sekunder, under noll när de inte används
 uniform vec3 uPaint;    // sprejfärgen: vit, eller röd till jul
+uniform vec3 uPose;     // busungens huvudvridning (-1 vänster till 1 höger) och hopp
+uniform float uFade;    // 0 nymålat, 1 helt bortblekt
 const float FLOOR = -1.40;     // där busungen står
-const float FIG = 0.62;        // busungens längd
+const float FIG = 0.66;        // busungens längd
 const float PI = 3.14159265;
 const float TURNS = 1.12;      // rändernas stigning, varv per längdenhet
 const float RG = 0.185;        // glasrörets radie
@@ -130,54 +130,96 @@ float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); 
 float seg2(vec2 p, vec2 a, vec2 b, float r){ vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / max(dot(ba, ba), 0.0001), 0.0, 1.0); return length(pa - ba * h) - r; }
 float cover(float d){ return 1.0 - smoothstep(-0.012, 0.012, d); }
 
-// Busungen är en utklippt figur vid väggen, mätt i sin egen längd (fötterna i origo).
-float figSide(){ return uFig.y == 0.0 ? 1.0 : uFig.y; }
-vec2 figShoulder(){ return vec2(0.09 * figSide(), 0.60); }
-vec2 figHand(){
-  vec2 sh = figShoulder();
-  if (uAim.z > 0.5) return sh + normalize((uAim.xy - vec2(uFig.x, FLOOR)) / FIG - sh) * 0.30;
-  float sw = uFig.w > 1.5 ? sin(uFig.z + PI) * 0.9 : 0.25;        // armen pendlar i språnget
-  return sh + vec2(sin(sw) * 0.26 * figSide(), -cos(sw) * 0.26);
+// Mjukt brus, för hur färgen bleknar fläckvis.
+float vnoise(vec2 p){
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
+
+// Busungen är en utklippt figur vid väggen, mätt i sin egen längd (fötterna i origo).
+// Han har lår och smalben, över- och underarmar, och går, vänder sig och springer med hela kroppen.
+float figDir(){ return uFig.y >= 0.0 ? 1.0 : -1.0; }
+float figBob(){ return (0.012 * clamp(uFig.w, 0.0, 1.0) + 0.020 * clamp(uFig.w - 1.0, 0.0, 1.0)) * cos(2.0 * uFig.z); }
+vec2 ik(vec2 a, vec2 b, float l1, float l2, float bend){          // leden mellan två ben som når från a till b
+  vec2 d = b - a; float L = clamp(length(d), 0.001, l1 + l2 - 0.001); vec2 n = d / max(length(d), 0.001);
+  float x = (l1 * l1 - l2 * l2 + L * L) / (2.0 * L);
+  return a + n * x + vec2(-n.y, n.x) * sqrt(max(l1 * l1 - x * x, 0.0)) * bend;
+}
+vec2 figShoulder(){ float side = abs(uFig.y); return vec2(0.115 * (1.0 - side) + 0.02 * figDir() * side, 0.67 + figBob()); }
+vec2 figHand(){
+  vec2 sh = figShoulder(); float side = abs(uFig.y);
+  float sw = -cos(uFig.z) * (0.45 * clamp(uFig.w, 0.0, 1.0) + 0.5 * clamp(uFig.w - 1.0, 0.0, 1.0));   // armen pendlar mot benet
+  vec2 rest = sh + vec2(sin(sw) * 0.27 * mix(1.0, figDir(), side) + 0.02 * (1.0 - side), -cos(sw) * 0.27);
+  vec2 aim = (uAim.xy - vec2(uFig.x, FLOOR)) / FIG - sh;
+  return mix(rest, sh + normalize(aim) * 0.29, uAim.z);
+}
+#define PUT(colour, dist) k = cover(dist); c = mix(c, colour, k); a = max(a, k);
 vec4 figure(vec2 wp){
-  if (uFig.w < 0.5) return vec4(0.0);
-  vec2 n = (wp - vec2(uFig.x, FLOOR)) / FIG;
-  if (abs(n.x) > 0.9 || n.y < -0.1 || n.y > 1.35) return vec4(0.0);
-  float face = uFig.y, run = step(1.5, uFig.w);
-  n.x -= 0.16 * n.y * face * run;                                  // framåtlutad när han springer
-  float amp = mix(0.07, 0.24, run), lift = 0.10 * (0.3 + run);
-  vec2 hip = vec2(0.0, 0.34);
-  vec2 fa = vec2(sin(uFig.z) * amp + 0.07 * (1.0 - run), max(0.0, cos(uFig.z)) * lift);
-  vec2 fb = vec2(-sin(uFig.z) * amp - 0.07 * (1.0 - run), max(0.0, -cos(uFig.z)) * lift);
-  vec2 sh = figShoulder(), hand = figHand(), hc = vec2(0.03 * face, 0.77);
-  vec3 coat = uLook > 0.5 ? vec3(0.55, 0.03, 0.04) : vec3(0.10, 0.13, 0.19);
-  vec3 c = vec3(0.05, 0.05, 0.07);
-  float a = cover(min(seg2(n, hip, fa, 0.055), seg2(n, hip, fb, 0.055)));             // benen
-  float k = cover(sdBox(n - vec2(0.0, 0.50), vec2(0.15, 0.17), 0.09)); c = mix(c, coat, k); a = max(a, k);   // kroppen
-  if (uLook > 0.5) {
-    c = mix(c, vec3(0.03), cover(sdBox(n - vec2(0.0, 0.415), vec2(0.155, 0.028), 0.008)));                     // skärpet
-    c = mix(c, vec3(0.85, 0.63, 0.18), cover(sdBox(n - vec2(0.05 * face, 0.415), vec2(0.032, 0.034), 0.006))); // spännet
+  if (uFig.w < 0.0) return vec4(0.0);
+  vec2 n = (wp - vec2(uFig.x, FLOOR + uPose.y * FIG)) / FIG;
+  if (abs(n.x) > 1.1 || n.y < -0.12 || n.y > 1.5) return vec4(0.0);
+  float turn = uFig.y, side = abs(turn), dir = figDir(), ph = uFig.z, bob = figBob();
+  float walk = clamp(uFig.w, 0.0, 1.0), run = clamp(uFig.w - 1.0, 0.0, 1.0);
+  n.x -= (0.04 * walk + 0.15 * run) * (n.y - 0.15) * dir * side;                 // lutar framåt i farten
+  bool nisse = uLook > 0.5;
+  vec3 coat = nisse ? vec3(0.62, 0.04, 0.05) : vec3(0.13, 0.17, 0.26);
+  vec3 legc = nisse ? vec3(0.24, 0.24, 0.26) : vec3(0.07, 0.08, 0.12);
+  vec3 skin = vec3(0.86, 0.62, 0.48), white = vec3(0.93), dark = vec3(0.035);
+
+  // Benen: fötterna går i en båge framåt och står i marken bakåt
+  vec2 hip = vec2(0.0, 0.40 + bob);
+  float stride = mix(mix(0.03, 0.15, walk), 0.27, run), lift = mix(0.07 * walk, 0.17, run), trav = mix(1.0, dir, side);
+  vec2 fa = vec2(cos(ph) * stride * trav + 0.06 * (1.0 - side), max(0.0, sin(ph)) * lift);
+  vec2 fb = vec2(-cos(ph) * stride * trav - 0.06 * (1.0 - side), max(0.0, -sin(ph)) * lift);
+  vec2 ka = ik(hip, fa, 0.205, 0.205, mix(0.35, dir, side)), kb = ik(hip, fb, 0.205, 0.205, mix(-0.35, dir, side));
+  vec2 toe = vec2(0.075 * mix(1.0, dir, side), 0.0), sole = vec2(0.0, 0.015);
+
+  // Armarna
+  vec2 sh = figShoulder(), hand = figHand();
+  vec2 sh2 = vec2(-0.115 * (1.0 - side) - 0.015 * dir * side, 0.67 + bob);
+  float sw = -cos(ph) * (0.45 * walk + 0.5 * run);
+  vec2 hand2 = sh2 + vec2(-sin(sw) * 0.27 * mix(1.0, dir, side) - 0.03 * (1.0 - side), -cos(sw) * 0.27 + 0.02);
+  vec2 el = ik(sh, hand, 0.155, 0.155, mix(-1.0, -dir, side)), el2 = ik(sh2, hand2, 0.155, 0.155, mix(1.0, -dir, side));
+
+  vec3 c = vec3(0.0); float a = 0.0, k;
+  // det som är längst bort ritas först, lite mörkare
+  PUT(coat * 0.7, min(seg2(n, sh2, el2, 0.042), seg2(n, el2, hand2, 0.038)))
+  PUT((nisse ? white : skin) * 0.8, length(n - hand2) - 0.040)
+  PUT(legc * 0.75, min(seg2(n, hip, kb, 0.058), seg2(n, kb, fb, 0.048)))
+  PUT(dark, seg2(n, fb + sole, fb + toe + sole, 0.042))
+  PUT(legc, min(seg2(n, hip, ka, 0.060), seg2(n, ka, fa, 0.050)))
+  PUT(dark, seg2(n, fa + sole, fa + toe + sole, 0.044))
+  // kroppen
+  float bw = mix(0.135, 0.105, side);
+  PUT(coat, sdBox(n - vec2(0.0, 0.555 + bob), vec2(bw, 0.16), 0.07))
+  if (nisse) {
+    PUT(white, sdBox(n - vec2(0.0, 0.405 + bob), vec2(bw + 0.008, 0.022), 0.015))                        // rockens vita kant
+    PUT(dark, sdBox(n - vec2(0.0, 0.490 + bob), vec2(bw + 0.004, 0.024), 0.006))                         // skärpet
+    PUT(vec3(0.88, 0.66, 0.20), sdBox(n - vec2(0.06 * turn, 0.490 + bob), vec2(0.030, 0.032), 0.005))    // spännet
   }
-  k = cover(length(n - hc) - 0.125); c = mix(c, vec3(0.80, 0.55, 0.42), k); a = max(a, k);                   // huvudet
-  if (face != 0.0) {
-    k = cover(length(n - vec2(hc.x + 0.125 * face, 0.75)) - 0.035); c = mix(c, vec3(0.85, 0.50, 0.40), k); a = max(a, k);   // näsan
-    c = mix(c, vec3(0.03), cover(length(n - vec2(hc.x + 0.065 * face, 0.80)) - 0.018));                                    // ögat
-  }
-  if (uLook > 0.5) {
-    // nissen: skägg, luva med vit kant och tofs
-    if (face != 0.0) { k = cover(length((n - vec2(hc.x + 0.05 * face, 0.655)) * vec2(1.0, 0.8)) - 0.105); c = mix(c, vec3(0.92), k); a = max(a, k); }
-    vec2 tipp = vec2(hc.x - 0.17 * figSide(), 1.13);
+  // halsen och huvudet, som kan vridas för sig
+  float ht = uPose.x, seen = smoothstep(0.15, 0.55, abs(ht)), hs = ht >= 0.0 ? 1.0 : -1.0;
+  vec2 hc = vec2(0.025 * ht, 0.80 + bob);
+  PUT(skin * 0.9, seg2(n, vec2(0.0, 0.70 + bob), hc, 0.045))
+  PUT(skin, length(n - hc) - 0.105)
+  k = cover(length(n - hc - vec2(0.100 * ht, -0.012)) - 0.030) * seen; c = mix(c, skin * vec3(1.0, 0.86, 0.84), k); a = max(a, k);   // näsan
+  c = mix(c, dark, cover(length(n - hc - vec2(0.050 * ht, 0.022)) - 0.015) * seen);                                                // ögat
+  if (nisse) {
+    k = cover(length((n - hc - vec2(0.045 * ht, -0.085)) * vec2(1.0, 0.78)) - 0.088) * seen; c = mix(c, white, k); a = max(a, k);  // skägget
+    vec2 tipp = hc + vec2(-0.17 * (seen > 0.5 ? hs : 1.0) - 0.05 * run * dir, 0.33 - 0.04 * run);                                  // luvans topp släpar efter
     float dHat = 1.0;
-    for (int i = 0; i < 7; i++) { float t = float(i) / 6.0; dHat = min(dHat, length(n - mix(vec2(hc.x, 0.87), tipp, t)) - mix(0.125, 0.032, t)); }
-    k = cover(max(dHat, 0.835 - n.y)); c = mix(c, coat, k); a = max(a, k);
-    k = cover(min(sdBox(n - vec2(hc.x, 0.835), vec2(0.135, 0.030), 0.02), length(n - tipp) - 0.046)); c = mix(c, vec3(0.92), k); a = max(a, k);
+    for (int i = 0; i < 7; i++) { float t = float(i) / 6.0; dHat = min(dHat, length(n - mix(hc + vec2(0.0, 0.085), tipp, t)) - mix(0.108, 0.030, t)); }
+    PUT(coat, max(dHat, hc.y + 0.055 - n.y))
+    PUT(white, min(sdBox(n - hc - vec2(0.0, 0.06), vec2(0.116, 0.028), 0.02), length(n - tipp) - 0.044))
   } else {
-    // ungen: luvan uppdragen
-    float dHood = face == 0.0 ? length(n - hc) - 0.137 : max(length(n - vec2(hc.x - 0.03 * face, 0.785)) - 0.142, (hc.x + 0.02 * face - n.x) * -face);
-    k = cover(dHood); c = mix(c, coat * 0.8, k); a = max(a, k);
+    PUT(coat * 0.78, max(length(n - hc - vec2(-0.03 * ht, 0.012)) - 0.118, mix(-1.0, (n.x - hc.x) * hs - 0.02, seen)))             // luvan
   }
-  k = cover(seg2(n, sh, hand, 0.045)); c = mix(c, coat * 1.15, k); a = max(a, k);                             // armen
-  if (uAim.z > 0.5) { k = cover(sdBox(n - hand - normalize(hand - sh) * 0.07, vec2(0.040, 0.062), 0.02)); c = mix(c, vec3(0.55, 0.57, 0.60), k); a = max(a, k); }   // burken
+  // närmaste armen, burken och handen
+  PUT(coat * 1.12, min(seg2(n, sh, el, 0.046), seg2(n, el, hand, 0.040)))
+  vec2 grip = hand + normalize(hand - el) * 0.075;
+  PUT(vec3(0.62, 0.64, 0.68), sdBox(n - grip, vec2(0.036, 0.062), 0.018))
+  PUT(uPaint * 0.85 + 0.06, sdBox(n - grip - vec2(0.0, 0.066), vec2(0.022, 0.014), 0.006))
+  PUT(nisse ? white : skin, length(n - hand) - 0.043)
   return vec4(c, a);
 }
 
@@ -242,7 +284,7 @@ void main(){
   // Var sprejmunstycket pekar just nu: längs ordet, med handens små rörelser upp och ner.
   vec2 nrm = vec2(-uTagD.y, uTagD.x);
   vec2 tip = uTagL + uTagD * (uSpray * uTagLen) + nrm * (0.11 + 0.07 * sin(uSpray * 58.0));
-  float spraying = smoothstep(0.0, 0.02, uSpray) * (1.0 - smoothstep(0.985, 1.0, uSpray)) * uTagOn * uAim.z;
+  float spraying = smoothstep(0.0, 0.02, uSpray) * (1.0 - smoothstep(0.985, 1.0, uSpray)) * uTagOn * step(0.95, uAim.z);
 
   vec3 col;
   if (id < 0.5) {
@@ -261,13 +303,15 @@ void main(){
     float front = uSpray * 1.07 - 0.03;
     float done = smoothstep(0.0, 0.035, front - along + 0.022 * hash(floor(wp.xy * 70.0)));
     float thick = 0.72 + 0.28 * smoothstep(0.0, 0.22, front - along);    // färgen byggs på en stund efter munstycket
-    float tag = texture2D(uTag, tuv).r * inside * uTagOn * done * thick;
+    // När färgen bleknar försvinner den fläckvis och rinner en aning neråt, tills väggen är tom igen.
+    float worn = smoothstep(uFade * 1.3 - 0.30, uFade * 1.3, 0.65 * vnoise(wp.xy * 7.0) + 0.35 * vnoise(wp.xy * 19.0 + 3.0));
+    float tag = texture2D(uTag, tuv + vec2(0.0, uFade * 0.022)).r * inside * uTagOn * done * thick * worn * (1.0 - 0.35 * uFade);
     col = light * mix(vec3(1.0), uPaint * 13.0, tag) + uPaint * (0.030 * tag);
     // busungen står framför väggen och lyses av samma ljus
     vec4 fg = figure(wp.xy);
-    col = mix(col, fg.rgb * (light * 10.0 + vec3(0.085)), fg.a);
+    col = mix(col, fg.rgb * (light * 10.0 + vec3(0.115)), fg.a);
     // sprejstrålen från burken och dimman där färgen träffar väggen
-    vec2 can = vec2(uFig.x, FLOOR) + figHand() * FIG;
+    vec2 can = vec2(uFig.x, FLOOR + uPose.y * FIG) + (figHand() + vec2(0.0, 0.14)) * FIG;
     float dj = seg2(wp.xy, can, tip, 0.0), hj = clamp(dot(wp.xy - can, tip - can) / max(dot(tip - can, tip - can), 0.0001), 0.0, 1.0), wj = mix(0.012, 0.075, hj);
     col += uPaint * (light * 6.0 + vec3(0.018)) * exp(-dj * dj / (wj * wj)) * (0.25 + 0.75 * hj) * spraying;
     vec2 dm = wp.xy - tip;
@@ -368,7 +412,7 @@ export function mountPole(canvas, { still = false, centre = () => 0.5, limit = (
   const loc = gl.getAttribLocation(prog, 'p');
   gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const U = (name) => gl.getUniformLocation(prog, name);
-  const u = { res: U('uRes'), rot: U('uRot'), on: U('uOn'), cx: U('uCx'), tagOn: U('uTagOn'), zoom: U('uZoom'), fig: U('uFig'), aim: U('uAim'), fw: U('uFw'), spray: U('uSpray'), blue: U('uBlue') };
+  const u = { res: U('uRes'), rot: U('uRot'), on: U('uOn'), cx: U('uCx'), tagOn: U('uTagOn'), zoom: U('uZoom'), fig: U('uFig'), aim: U('uAim'), fw: U('uFw'), pose: U('uPose'), fade: U('uFade'), spray: U('uSpray'), blue: U('uBlue') };
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 1, 1, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, new Uint8Array([0]));
   gl.uniform1i(U('uTag'), 0);
@@ -381,31 +425,64 @@ export function mountPole(canvas, { still = false, centre = () => 0.5, limit = (
   const FLOOR = -1.40;
   const start = [TAG_END[0] - dir[0] * TAG_LENGTH, TAG_END[1] - dir[1] * TAG_LENGTH];
 
-  // Vad som händer i scenen vid en viss tid (ms sedan ordet blev klart att spreja).
-  // Jul och resten av året: busungen sprejar ordet. När det är färdigt börjar blåljuset blinka, han tittar bakåt mot det och springer.
-  // Nyår: ordet står redan där. Ungen tänder raketer, och springer när blåljuset kommer.
+  // Scenen går runt, utan skarv: väggen är tom och busungen utanför bild både i början och i slutet av varje varv.
+  // Jul och resten av året: han går in från vänster, vänder sig mot väggen och sprejar ordet. När det är färdigt börjar
+  // blåljuset blinka: han rycker till, tittar bakåt mot ljuset och springer ut till höger. Ordet står kvar en stund,
+  // bleknar sedan bort fläckvis, och så börjar det om.
+  // Nyår: ordet står kvar hela tiden. Ungen går in, tänder raketerna och springer när blåljuset kommer.
+  const ease = (k) => k * k * (3 - 2 * k), unit = (v) => Math.min(1, Math.max(0, v));
+  const REACH = 0.22;                                 // hur långt från väggpunkten han står när han sprejar
+  // Var på väggen skärmens kanter ligger, räknat med samma kamera som bilden ritas med. Väggen ses snett,
+  // så vänsterkanten ligger långt bort. Busungen börjar och slutar en bit utanför kanterna.
+  const cam = (() => {
+    const ro = [1.62, 0.20, 5.42], ta = [0, 0, -0.10];
+    const unitv = (v) => { const l = Math.hypot(...v); return v.map((c) => c / l); };
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const fw = unitv(ta.map((c, i) => c - ro[i])), rt = unitv(cross(fw, [0, 1, 0])), up = cross(rt, fw);
+    return { ro, fw, rt, up };
+  })();
+  const wallAt = (across) => {                         // across: 0 vid skärmens vänsterkant, 1 vid högerkanten
+    const aspect = canvas.width / Math.max(1, canvas.height), cx = centre();
+    const zoom = Math.max(1, 0.975 / ((cx - limit()) * aspect));
+    const ux = (across - cx) * aspect * zoom, uy = -0.40 * zoom + 0.022;
+    const d = [0, 1, 2].map((i) => cam.fw[i] * 1.92 + cam.rt[i] * ux + cam.up[i] * uy);
+    return cam.ro[0] + d[0] * ((-0.47 - cam.ro[2]) / d[2]);
+  };
+  const tipAt = (p) => { const lift = 0.11 + 0.07 * Math.sin(p * 58); return [start[0] + dir[0] * p * TAG_LENGTH - dir[1] * lift, start[1] + dir[1] * p * TAG_LENGTH + dir[0] * lift]; };
+  const walkIn = (t, time, from, to) => {              // går in från kanten och saktar in mot slutet
+    const k = t / time, x = from + (to - from) * (1 - (1 - k) * (1 - k));
+    return { fig: [x, 1, (x - from) * 15.9, 1 - ease(unit((k - 0.8) / 0.2))], pose: [1, 0, 0] };
+  };
+  const flee = (t, from) => {                          // t sekunder sedan blåljuset kom
+    const head = -ease(unit((t - 0.3) / 0.22)) + 2 * ease(unit((t - 1.25) / 0.2));      // tittar bakåt, sedan framåt i språnget
+    const hop = t > 0.3 && t < 0.56 ? 0.05 * Math.sin(Math.PI * (t - 0.3) / 0.26) : 0;  // rycker till
+    const r = Math.max(0, t - 1.3), far = r < 0.5 ? 2.3 * r * r : 2.3 * (r - 0.25);     // tar fart, sedan full fart
+    return { x: from + far, turn: ease(unit((t - 1.25) / 0.2)), head, hop, gait: r > 0 ? 1 + unit(r / 0.35) : 0, phase: 2.2 + far * 8.85 };
+  };
   function story(ms) {
-    const s = { spray: 1, blue: -1, fig: [0, 0, 0, 0], aim: [0, 0, 0], fw: -1 };
+    const s = { spray: 1, fade: 0, blue: -1, fig: [0, 0, 0, -1], aim: [0, 0, 0], pose: [0, 0, 0], fw: -1 };
     if (still) return s;
     if (!tagged) { s.spray = 0; return s; }
+    const X_IN = wallAt(0) - 0.6, X_OUT = wallAt(1) + 0.6;
     if (theme === 'nyar') {
-      const sec = ms / 1000, x0 = -1.58;
-      s.fw = sec; s.blue = sec - 5.0;
-      if (sec < 5.6) { s.fig = [x0, sec > 5.0 ? -1 : 0, 0, 1]; s.aim = [-1.78, FLOOR + 0.10, sec < 4.6 ? 1 : 0]; }
-      else { const x = x0 + (sec - 5.6) * 1.9; s.fig = [x, 1, (sec - 5.6) * 17, x < 2.4 ? 2 : 0]; }
+      const t = (ms / 1000) % 17, at = -1.58, BLUE = 8.0, WALK = Math.min(4.2, Math.max(2.4, (at - X_IN) / 1.0));
+      s.fw = t - 3.0;
+      if (t < WALK) Object.assign(s, walkIn(t, WALK, X_IN, at));
+      else if (t < BLUE) { const k = ease(unit((t - WALK) / 0.45)); s.fig = [at, 1 - k, 0, 0]; s.pose = [1 - k, 0, 0]; s.aim = [-1.78, FLOOR + 0.10, k * (1 - ease(unit((t - 7.6) / 0.3)))]; }
+      else { const f = flee(t - BLUE, at); s.blue = t - BLUE; if (f.x < X_OUT) { s.fig = [f.x, f.turn, f.phase, f.gait]; s.pose = [f.head, f.hop, 0]; } }
       return s;
     }
-    const t = ms - SPRAY_START;
-    const done = t >= SPRAY_TIME;                       // ordet är färdigskrivet: nu kommer blåljuset
-    const p = Math.min(1, Math.max(0, t / SPRAY_TIME));
-    let face = done ? -1 : 0, mode = 1;                 // han tittar bakåt, mot ljuset
-    const lift = 0.11 + 0.07 * Math.sin(p * 58);
-    const tip = [start[0] + dir[0] * p * TAG_LENGTH - dir[1] * lift, start[1] + dir[1] * p * TAG_LENGTH + dir[0] * lift];
-    let x = tip[0] - 0.22, phase = x * 22;
-    const fled = (t - SPRAY_TIME - LOOK_BACK) / 1000;   // och sedan springer han
-    if (fled > 0) { x += fled * 1.9; face = 1; mode = x < 2.4 ? 2 : 0; phase = fled * 17; }
-    s.spray = p; s.blue = (t - SPRAY_TIME) / 1000;
-    s.fig = [x, face, phase, mode]; s.aim = [tip[0], tip[1], face === 0 && t >= 0 ? 1 : 0];
+    const LOOP = 24, t = (ms / 1000) % LOOP, from = start[0] - REACH, TURN = 0.45, SPRAY = SPRAY_TIME / 1000, FADE = 3.6;
+    const WALK = Math.min(5.5, Math.max(2.6, (from - X_IN) / 0.9));       // gångfart, så att han inte rusar in på en bred skärm
+    const sprayAt = WALK + TURN, doneAt = sprayAt + SPRAY, fadeAt = LOOP - 1.0 - FADE;   // väggen är tom den sista sekunden av varvet
+    if (t < WALK) { s.spray = 0; Object.assign(s, walkIn(t, WALK, X_IN, from)); }
+    else if (t < sprayAt) { const k = ease((t - WALK) / TURN), tip = tipAt(0); s.spray = 0; s.fig = [from, 1 - k, 0, 0]; s.pose = [1 - k, 0, 0]; s.aim = [tip[0], tip[1], k]; }
+    else if (t < doneAt) { const p = (t - sprayAt) / SPRAY, tip = tipAt(p), x = tip[0] - REACH; s.spray = p; s.fig = [x, 0, (x - from) * 30, 0.35]; s.aim = [tip[0], tip[1], 1]; }
+    else {
+      const since = t - doneAt, tip = tipAt(1), f = flee(since, tip[0] - REACH);
+      s.blue = since; s.fade = unit((t - fadeAt) / FADE);
+      if (f.x < X_OUT) { s.fig = [f.x, f.turn, f.phase, f.gait]; s.pose = [f.head, f.hop, 0]; s.aim = [tip[0], tip[1], 1 - ease(unit(since / 0.3))]; }
+    }
     return s;
   }
 
@@ -440,6 +517,7 @@ export function mountPole(canvas, { still = false, centre = () => 0.5, limit = (
     gl.uniform1f(u.zoom, Math.max(1, 0.975 / ((centre() - limit()) * canvas.width / canvas.height)));
     gl.uniform1f(u.tagOn, tagged); gl.uniform1f(u.spray, now.spray); gl.uniform1f(u.blue, blueAt(now.blue));
     gl.uniform4f(u.fig, ...now.fig); gl.uniform3f(u.aim, ...now.aim); gl.uniform1f(u.fw, now.fw);
+    gl.uniform3f(u.pose, ...now.pose); gl.uniform1f(u.fade, now.fade);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function frame(now) {

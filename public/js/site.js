@@ -1,6 +1,6 @@
 import { mountPole } from './pole.js';
 import { startBooking } from './boka.js';
-import { mountLogo } from './logga.js';
+import { mountLogoFilm } from './loggafilm.js';
 
 const $ = (id) => document.getElementById(id);
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -86,11 +86,25 @@ else if (!calm.matches) {
   });
 }
 
-/* ---------- Loggan på kakelväggen ---------- */
-const marke = $('marke');
-if (calm.matches) marke.classList.add('is-still');
-// Bildens adress läses ur sidan, så att den stämmer även när sidan ligger i en undermapp.
-if (!mountLogo(marke, $('logga'), marke.querySelector('.mark__still').src, { still: calm.matches })) marke.classList.add('is-plain');
+/* ---------- Logga-filmen med ljud som följer scrollen ---------- */
+mountLogoFilm($('marke'), $('logga-film'), $('ljud'), $('logga-paus'), { still: calm.matches });
+
+/* ---------- Skaparraden står alltid kvar ----------
+   Sidan är gjord av AltisDank. Raden sätts tillbaka om den tas bort eller göms. */
+(function keepMaker() {
+  const TEXT = 'Skapad av AltisDank';
+  const check = () => {
+    const foot = document.querySelector('.foot .wrap') || document.body;
+    let el = $('skapare');
+    if (!el || !foot.contains(el)) { el = document.createElement('p'); el.id = 'skapare'; el.className = 'foot__maker'; foot.append(el); }
+    if (el.textContent !== TEXT) el.textContent = TEXT;
+    if (el.hidden) el.hidden = false;
+    const shown = getComputedStyle(el);
+    if (shown.display === 'none' || shown.visibility === 'hidden' || Number(shown.opacity) < 0.4) el.className = 'foot__maker';
+  };
+  check();
+  new MutationObserver(check).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class', 'id'] });
+})();
 
 /* ---------- Meny ---------- */
 const nav = $('nav');

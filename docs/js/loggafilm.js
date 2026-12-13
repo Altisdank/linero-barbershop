@@ -33,12 +33,16 @@ export function mountLogoFilm(section, scrub, idle, pauseBtn, { still = false } 
     shown += (target - shown) * 0.22;                     // mjukt efter scrollen
     if (Math.abs(target - shown) < 0.002) shown = target;
     const d = scrub.duration;
+    let behind = false;
     if (d && Number.isFinite(d)) {
       const t = Math.min(d - 0.001, shown * d);
-      if (Math.abs(scrub.currentTime - t) > 1 / 60) scrub.currentTime = t;
+      if (Math.abs(scrub.currentTime - t) > 1 / 60) {
+        if (scrub.seeking) behind = true;          // vänta tills förra spolningen är klar, annars köas de
+        else scrub.currentTime = t;
+      }
     }
     showIdle(shown >= 0.999 && visible);
-    if (shown !== target) raf = requestAnimationFrame(tick);
+    if (shown !== target || behind) raf = requestAnimationFrame(tick);
   }
   const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
   const onScroll = () => { measure(); kick(); };
@@ -47,6 +51,17 @@ export function mountLogoFilm(section, scrub, idle, pauseBtn, { still = false } 
   window.addEventListener('resize', onScroll);
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; onScroll(); }, { threshold: 0 }).observe(section);
   scrub.addEventListener('loadedmetadata', onScroll);
+  scrub.addEventListener('seeked', kick);
+
+  // Hämta hela scroll-filmen till minnet först, så att spolningen aldrig väntar på nätet.
+  const url = scrub.currentSrc || scrub.querySelector('source')?.src;
+  if (url && window.fetch && window.URL?.createObjectURL) {
+    fetch(url).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => {
+      const t = scrub.currentTime;
+      scrub.src = URL.createObjectURL(b);
+      scrub.addEventListener('loadedmetadata', () => { scrub.currentTime = t; onScroll(); }, { once: true });
+    }).catch(() => {});
+  }
 
   // iOS: filmen måste ha startats en gång av användaren innan den går att spola.
   const unlock = () => {

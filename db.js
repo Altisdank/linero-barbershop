@@ -1,6 +1,9 @@
 import { DatabaseSync } from 'node:sqlite';
 
-export function openDb(file = process.env.DB_FILE || 'barber.db') {
+// DATA_DIR är webbhotellets mapp som finns kvar mellan omstarter. Där ligger databasen och galleriet.
+export const defaultDbFile = () => process.env.DB_FILE || (process.env.DATA_DIR ? `${process.env.DATA_DIR.replace(/\/$/, '')}/barber.db` : 'barber.db');
+
+export function openDb(file = defaultDbFile()) {
   const db = new DatabaseSync(file);
   db.exec(`
     PRAGMA journal_mode = WAL;
@@ -38,12 +41,15 @@ export function openDb(file = process.env.DB_FILE || 'barber.db') {
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
     CREATE INDEX IF NOT EXISTS idx_bookings_day ON bookings(date, barber_id, status);
+    CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);
 
   const cols = db.prepare('PRAGMA table_info(bookings)').all().map((c) => c.name);
   if (!cols.includes('expires_at')) db.exec('ALTER TABLE bookings ADD COLUMN expires_at INTEGER');
   if (!cols.includes('token')) db.exec('ALTER TABLE bookings ADD COLUMN token TEXT');
   if (!cols.includes('stripe_session')) db.exec('ALTER TABLE bookings ADD COLUMN stripe_session TEXT');
+  if (!cols.includes('payment')) db.exec("ALTER TABLE bookings ADD COLUMN payment TEXT NOT NULL DEFAULT 'salong'");   // salong, swish eller kort
+  if (!cols.includes('paid')) db.exec('ALTER TABLE bookings ADD COLUMN paid INTEGER NOT NULL DEFAULT 0');
 
   const scols = db.prepare('PRAGMA table_info(services)').all().map((c) => c.name);
   if (!scols.includes('note')) db.exec("ALTER TABLE services ADD COLUMN note TEXT NOT NULL DEFAULT ''");

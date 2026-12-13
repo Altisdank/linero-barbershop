@@ -6,7 +6,7 @@ Läs `design.md` innan du ändrar utseendet.
 ## Hur den är byggd
 - Node 22.13 eller senare, inga paket. `npm start` startar servern, `npm test` kör testerna.
 - `server.js`: webbserver och API. Startsidan fylls i med priser och öppettider ur databasen varje gång den hämtas, så admin är enda källan.
-- `db.js`: SQLite (inbyggd i Node). `booking.js`: lediga tider och bokning. `stripe.js`: betalning.
+- `db.js`: SQLite (inbyggd i Node). `booking.js`: lediga tider och bokning. `stripe.js` och `swish.js`: betalning.
 - `public/index.html`, `public/css/tokens.css` (färger, typsnitt, mått), `public/css/linero.css`.
 - `public/js/pole.js`: scenen på första skärmen. `loggafilm.js`: logga-filmen och dess ljud. `site.js`: meny, filmer, bildrad. `boka.js`: bokningen.
 - `gallery.js` och mappen `public/galleri/`: bildraden. Ordning och texter i `galleri.json`.
@@ -26,6 +26,7 @@ Läs `design.md` innan du ändrar utseendet.
 - Logga-filmen (`public/media/linero-logga.mp4`) får inte kodas om eller ändras.
 - Bakgrundsbilden och det mörka temat slås på med `data-bakgrund="vaggen"` på `<html>`.
 - Inga färger utanför `tokens.css`. Inga inline-stilar: sidan har en strikt Content-Security-Policy.
-- Kunder kan inte avboka själva. Betalning sker vid bokning när Stripe-nycklarna är satta, annars i salongen.
+- Kunder kan inte avboka själva. Betalning: kort via Stripe när nycklarna är satta, annars Swish till salongens nummer om det är inlagt i admin, annars i salongen. Swish-betalningar prickas av för hand i admin.
+- Det som har attributet `hidden` ska vara gömt: regeln `[hidden]` överst i stilfilerna får inte tas bort.
 - Lägg aldrig nycklar eller lösenord i repot.
 - Commit och push bara när ägaren ber om det.

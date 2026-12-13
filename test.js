@@ -76,3 +76,33 @@ console.log('Alla tester gick igenom');
   fs.rmSync(dir, { recursive: true, force: true });
   console.log('Galleritester gick igenom');
 }
+
+// Swish: nummer, QR-innehåll och länk
+{
+  const { cleanSwishNumber, prettySwishNumber, swishPayment } = await import('./swish.js');
+  assert.equal(cleanSwishNumber('123 456 78 90'), '1234567890');
+  assert.equal(cleanSwishNumber('070-123 45 67'), '0701234567');
+  assert.equal(cleanSwishNumber('+46 70 123 45 67'), '0701234567');
+  for (const bad of ['', '12345', '0812345678', '123456789012', 'abc']) assert.equal(cleanSwishNumber(bad), null, bad);
+  assert.equal(prettySwishNumber('1234567890'), '123 456 78 90');
+  const p = swishPayment('1234567890', 200, 'Bokning 42');
+  assert.equal(p.qr, 'C1234567890;200;Bokning 42;0');
+  const data = JSON.parse(decodeURIComponent(p.link.replace('swish://payment?data=', '')));
+  assert.deepEqual(data, { version: 1, payee: { value: '1234567890', editable: false }, amount: { value: 200, editable: false }, message: { value: 'Bokning 42', editable: false } });
+  console.log('Swishtester gick igenom');
+}
+
+// Högst tre kommande tider per telefonnummer, hur numret än skrivs
+{
+  const db3 = openDb(':memory:');
+  const day = new Date(); day.setDate(day.getDate() + 2);
+  const date = todayStr(day), who = { name: 'Test Testsson' };
+  createBooking(db3, { date, serviceId: 1, startMin: 600, phone: '070-123 45 67', ...who });
+  createBooking(db3, { date, serviceId: 1, startMin: 660, phone: '0701234567', ...who });
+  createBooking(db3, { date, serviceId: 1, startMin: 720, phone: '+46 70 123 45 67', ...who, payment: 'swish' });
+  assert.throws(() => createBooking(db3, { date, serviceId: 1, startMin: 780, phone: '070 123 45 67', ...who }), { code: 'INVALID' });
+  const row = db3.prepare("SELECT payment, paid FROM bookings WHERE payment='swish'").get();
+  assert.deepEqual({ ...row }, { payment: 'swish', paid: 0 });
+  assert.equal(createBooking(db3, { date, serviceId: 1, startMin: 780, phone: '070 999 99 99', ...who }).status, 'confirmed', 'ett annat nummer går bra');
+  console.log('Spärrtester gick igenom');
+}

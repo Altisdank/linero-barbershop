@@ -8,15 +8,33 @@ import { openDb } from './db.js';
 import { availableSlots, createBooking, confirmBooking, cancelPending, getBooking, fmt, todayStr } from './booking.js';
 import { paymentsEnabled, createCheckoutSession, retrieveSession, verifyWebhook } from './stripe.js';
 import { listGallery, saveGallery, addToGallery, removeFromGallery, MAX_FILM } from './gallery.js';
+import { cleanSwishNumber, swishPayment } from './swish.js';
 
 const __dir = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(__dir, 'public');
 // Galleriets mapp. På ett webbhotell pekas den mot lagring som finns kvar mellan omstarter.
-const GALLERY = path.resolve(process.env.GALLERY_DIR || path.join(PUBLIC, 'galleri'));
+const GALLERY = path.resolve(process.env.GALLERY_DIR || (process.env.DATA_DIR ? path.join(process.env.DATA_DIR, 'galleri') : path.join(PUBLIC, 'galleri')));
+// Första starten med en egen datamapp: börja med bilderna som följer med sidan.
+if (GALLERY !== path.join(PUBLIC, 'galleri') && !fs.existsSync(GALLERY)) fs.cpSync(path.join(PUBLIC, 'galleri'), GALLERY, { recursive: true });
 const PORT = Number(process.env.PORT || 3000);
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin';
 const db = openDb();
+
+const setting = (key) => db.prepare('SELECT value FROM settings WHERE key=?').get(key)?.value ?? '';
+const saveSetting = (key, value) => db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(key, String(value));
+// Hur kunden betalar: kort (Stripe, när nycklarna är satta), annars Swish till salongens nummer om det är inlagt, annars i salongen.
+const payMode = () => (paymentsEnabled() ? 'kort' : cleanSwishNumber(setting('swish_number')) ? 'swish' : 'salong');
+
+// Enkel spärr mot att någon fyller kalendern: högst sex bokningsförsök per adress på tio minuter.
+const attempts = new Map();
+const clientAddress = (req) => (process.env.TRUST_PROXY ? String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() : '') || req.socket.remoteAddress || '';
+function tooMany(req) {
+  const now = Date.now(), key = clientAddress(req), recent = (attempts.get(key) || []).filter((t) => now - t < 600_000);
+  recent.push(now); attempts.set(key, recent);
+  if (attempts.size > 5000) for (const [k, v] of attempts) if (!v.some((t) => now - t < 600_000)) attempts.delete(k);
+  return recent.length > 6;
+}
 
 const MIME = { '.webm': 'video/webm', '.jpeg': 'image/jpeg', '.json': 'application/json; charset=utf-8', '.mp4': 'video/mp4', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon' };
 
@@ -59,13 +77,16 @@ function readRaw(req) {
   });
 }
 
-const view = (b) => ({ id: b.id, status: b.status, date: b.date, service: b.service, barber: b.barber, price_sek: b.price_sek, start: fmt(b.start_min), end: fmt(b.end_min) });
+const view = (b) => ({ id: b.id, status: b.status, payment: b.payment, paid: !!b.paid, date: b.date, service: b.service, barber: b.barber, price_sek: b.price_sek, start: fmt(b.start_min), end: fmt(b.end_min) });
 
 function isAdmin(req) {
   const h = req.headers.authorization || '';
   if (!h.startsWith('Basic ')) return false;
   const [u, ...p] = Buffer.from(h.slice(6), 'base64').toString().split(':');
   const hash = (s) => crypto.createHash('sha256').update(String(s)).digest();
+  // Standardlösenordet duger bara på den egna datorn. På nätet måste ADMIN_PASSWORD vara satt.
+  const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress) && !req.headers['x-forwarded-for'];
+  if (ADMIN_PASSWORD === 'admin' && !local) return false;
   return crypto.timingSafeEqual(hash(u), hash(ADMIN_USER)) && crypto.timingSafeEqual(hash(p.join(':')), hash(ADMIN_PASSWORD));
 }
 
@@ -76,6 +97,7 @@ async function api(req, res, url) {
   const q = url.searchParams;
 
   // ---------- Publikt ----------
+  if (route === 'GET /api/health') return send(res, 200, { ok: true });   // webbhotellets koll att sidan lever
   if (route === 'GET /api/info') {
     const barbers = db.prepare('SELECT id, name FROM barbers WHERE active=1 ORDER BY id').all();
     const named = barbers.filter((b) => !/^Stol \d+$/.test(b.name));   // platshållarnamn visas inte för kunden
@@ -87,6 +109,7 @@ async function api(req, res, url) {
       today: todayStr(now),
       now: { weekday: (now.getDay() + 6) % 7, min: now.getHours() * 60 + now.getMinutes() },
       payOnline: paymentsEnabled(),
+      pay: payMode(),
     });
   }
   if (route === 'GET /api/slots') {
@@ -95,16 +118,21 @@ async function api(req, res, url) {
     return send(res, 200, slots.map(({ start_min, label }) => ({ start_min, label })));
   }
   if (route === 'POST /api/bookings') {
+    if (tooMany(req)) return send(res, 429, { error: 'För många bokningar på kort tid. Vänta en stund eller ring 076 266 75 50.' });
     const b = await readJson(req);
-    const online = paymentsEnabled();
+    const pay = payMode();
     const booking = createBooking(db, {
       date: b.date, serviceId: int(b.serviceId), barberId: b.barberId ? int(b.barberId) : null,
-      startMin: int(b.startMin), name: b.name, phone: b.phone, email: b.email, pending: online,
+      startMin: int(b.startMin), name: b.name, phone: b.phone, email: b.email, pending: pay === 'kort', payment: pay,
     });
-    if (!online) return send(res, 201, { ...view(booking), status: 'confirmed' });
+    if (pay === 'salong') return send(res, 201, view(booking));
+    if (pay === 'swish') {
+      // Tiden är bokad direkt. Salongen ser betalningen i sin Swish och bockar av den i admin.
+      return send(res, 201, { ...view(booking), swish: swishPayment(cleanSwishNumber(setting('swish_number')), booking.price_sek, `Bokning ${booking.id}`) });
+    }
     try {
       const session = await createCheckoutSession({
-        bookingId: booking.id, token: booking.token, serviceName: `${booking.service} – ${booking.date} ${fmt(booking.start_min)}`,
+        bookingId: booking.id, token: booking.token, serviceName: `${booking.service}, ${booking.date} ${fmt(booking.start_min)}`,
         priceSek: booking.price_sek, email: booking.email,
       });
       db.prepare('UPDATE bookings SET stripe_session=? WHERE id=?').run(session.id, booking.id);
@@ -153,7 +181,7 @@ async function api(req, res, url) {
     if (route === 'GET /api/admin/bookings') {
       const from = q.get('from') || todayStr();
       const rows = db.prepare(`
-        SELECT b.id, b.date, b.start_min, b.end_min, b.name, b.phone, b.email, b.status,
+        SELECT b.id, b.date, b.start_min, b.end_min, b.name, b.phone, b.email, b.status, b.payment, b.paid,
                s.name AS service, s.price_sek, br.name AS barber
         FROM bookings b JOIN services s ON s.id=b.service_id JOIN barbers br ON br.id=b.barber_id
         WHERE b.date >= ? AND b.status <> 'pending' ORDER BY b.date, b.start_min`).all(from);
@@ -164,11 +192,24 @@ async function api(req, res, url) {
       db.prepare("UPDATE bookings SET status='cancelled' WHERE id=?").run(Number(m[1]));
       return send(res, 200, { ok: true });
     }
+    if ((m = url.pathname.match(/^\/api\/admin\/bookings\/(\d+)\/paid$/)) && req.method === 'POST') {
+      db.prepare('UPDATE bookings SET paid=1 WHERE id=?').run(Number(m[1]));
+      return send(res, 200, { ok: true });
+    }
+    if (route === 'POST /api/admin/settings') {
+      const b = await readJson(req);
+      const raw = String(b.swish_number ?? '').trim();
+      const number = raw ? cleanSwishNumber(raw) : '';
+      if (number === null) return send(res, 400, { error: 'Skriv ett Swish-nummer: ett mobilnummer (07x) eller ett Swish Företag-nummer som börjar på 123.' });
+      saveSetting('swish_number', number);
+      return send(res, 200, { ok: true, swish_number: number, pay: payMode() });
+    }
     if (route === 'GET /api/admin/config') {
       return send(res, 200, {
         services: db.prepare('SELECT * FROM services ORDER BY id').all(),
         barbers: db.prepare('SELECT * FROM barbers ORDER BY id').all(),
         hours: db.prepare('SELECT * FROM hours ORDER BY weekday').all(),
+        swish_number: setting('swish_number'), pay: payMode(), stripe: paymentsEnabled(),
       });
     }
     if (route === 'POST /api/admin/services') {
@@ -327,6 +368,6 @@ export const server = http.createServer(async (req, res) => {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   server.listen(PORT, () => {
     console.log(`Barber-bokning kör på http://localhost:${PORT}`);
-    if (ADMIN_PASSWORD === 'admin') console.warn('VARNING: Standardlösenord för admin. Sätt ADMIN_PASSWORD innan du går live.');
+    if (ADMIN_PASSWORD === 'admin') console.warn('VARNING: ADMIN_PASSWORD är inte satt. Admin går bara att nå från den här datorn.');
   });
 }

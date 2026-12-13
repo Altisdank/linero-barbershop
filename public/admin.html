@@ -20,9 +20,19 @@
     <section>
       <h2>Kommande bokningar</h2>
       <div class="scroll"><table>
-        <thead><tr><th>Dag</th><th>Tid</th><th>Behandling</th><th>Stol</th><th>Kund</th><th>Telefon</th><th><span class="sr">Åtgärd</span></th></tr></thead>
+        <thead><tr><th>Nr</th><th>Dag</th><th>Tid</th><th>Behandling</th><th>Stol</th><th>Kund</th><th>Telefon</th><th>Betalning</th><th><span class="sr">Åtgärd</span></th></tr></thead>
         <tbody id="bookings"></tbody>
       </table></div>
+    </section>
+    <section>
+      <h2>Betalning</h2>
+      <p class="help" id="pay-now"></p>
+      <div class="row">
+        <label>Salongens Swish-nummer <input type="text" id="swish-number" inputmode="numeric" autocomplete="off" placeholder="123 456 78 90"></label>
+        <button class="btn" id="swish-save" type="button">Spara</button>
+        <span class="saved" id="swish-note" role="status"></span>
+      </div>
+      <p class="help">Med ett nummer här får kunden betala med Swish direkt efter bokningen, med numret, beloppet och meddelandet ”Bokning” och bokningens nummer ifyllda. Pengarna går rakt till er Swish. Hemsidan kan inte se om pengarna har kommit, så titta i er Swish och tryck Markera betald på bokningen, eller Avboka om inget kommer. Tomt fält betyder att kunden betalar i salongen.</p>
     </section>
     <section>
       <h2>Bilder och klipp på klippningar</h2>

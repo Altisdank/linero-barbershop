@@ -1,5 +1,6 @@
 /* Adminsidan: samma typsnitt och färger som hemsidan (tokens.css), men tätare. */
 *, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }   /* det som är gömt ska vara gömt, vad stilen i övrigt än säger */
 html { overflow-x: clip; }
 body { margin: 0; overflow-x: clip; font: 400 1.0625rem/1.5 var(--text); color: var(--svart); background: var(--papper); }
 h1, h2 { font-family: var(--text); font-weight: 700; margin: 0; }   /* rak text i admin: lättläst i små storlekar */

@@ -1,3 +1,5 @@
+import qrcode from './vendor/qrcode.js';
+
 // Bokningen: behandling, dag, tid, uppgifter. Tiderna kommer alltid från servern,
 // som också är den som avgör om en tid fortfarande är ledig när bokningen skickas.
 const $ = (id) => document.getElementById(id);
@@ -28,10 +30,16 @@ export function startBooking(info) {
   const submit = $('boka-knapp');
   const book = $('book');
 
-  if (info.payOnline) {
+  // Tre sätt att betala: kort (Stripe), Swish till salongens nummer, eller i salongen.
+  const pay = info.pay || (info.payOnline ? 'kort' : 'salong');
+  if (pay === 'kort') {
     $('boka-intro').textContent = 'Välj behandling, dag och tid. Du betalar när du bokar, med kort, Klarna eller Swish.';
     $('betalrad').textContent = 'Tiden hålls åt dig medan du betalar och är bokad när betalningen har gått igenom.';
     submit.textContent = 'Gå till betalningen';
+  } else if (pay === 'swish') {
+    $('boka-intro').textContent = 'Välj behandling, dag och tid. Du betalar med Swish när du har bokat.';
+    $('betalrad').textContent = 'Du får Swish-uppgifterna direkt när du har bokat.';
+    submit.textContent = 'Boka och betala med Swish';
   }
 
   /* ----- Behandling ----- */
@@ -188,10 +196,30 @@ export function startBooking(info) {
   function done(r, { title = 'Tiden är bokad', paid = false } = {}) {
     book.classList.add('is-done');
     $('klar-rubrik').textContent = title;
-    $('klar-text').textContent = `${r.service} ${longDate(r.date, info.today)} kl. ${r.start.replace(':', '.')}-${r.end.replace(':', '.')} på Vikingavägen 17E. ` +
-      (paid ? `Betalt: ${r.price_sek} kr.` : `Du betalar ${r.price_sek} kr i salongen.`);
+    const when = `${r.service} ${longDate(r.date, info.today)} kl. ${r.start.replace(':', '.')}-${r.end.replace(':', '.')} på Vikingavägen 17E.`;
+    if (r.swish) {
+      $('klar-rubrik').textContent = 'Tiden är bokad. Betala med Swish';
+      $('klar-text').textContent = `${when} Swisha ${r.swish.amount} kr till salongen nu, så är allt klart.`;
+      $('swish-nummer').textContent = r.swish.pretty;
+      $('swish-belopp').textContent = `${r.swish.amount} kr`;
+      $('swish-meddelande').textContent = r.swish.message;
+      $('swish-lank').href = r.swish.link;
+      drawQr($('swish-qr'), r.swish.qr);
+      $('swish').hidden = false;
+    } else {
+      $('klar-text').textContent = `${when} ` + (paid ? `Betalt: ${r.price_sek} kr.` : `Du betalar ${r.price_sek} kr i salongen.`);
+    }
     $('klar').hidden = false;
     $('klar').focus();
+  }
+  // Ritar QR-koden som Swish-appen läser: svarta rutor på vit botten med fri kant runt om.
+  function drawQr(canvas, text) {
+    const qr = qrcode(0, 'M'); qr.addData(text); qr.make();
+    const n = qr.getModuleCount(), quiet = 4, cell = Math.floor(canvas.width / (n + quiet * 2)), off = Math.floor((canvas.width - cell * n) / 2);
+    const c = canvas.getContext('2d');
+    c.fillStyle = 'white'; c.fillRect(0, 0, canvas.width, canvas.height);
+    c.fillStyle = 'black';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) c.fillRect(off + x * cell, off + y * cell, cell, cell);
   }
   function message(title, text) {
     book.classList.add('is-done');

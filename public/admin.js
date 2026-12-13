@@ -31,8 +31,14 @@ async function loadBookings() {
   const rows = await api('/api/admin/bookings'); const tb = $('bookings'); tb.replaceChildren();
   rows.forEach((r) => {
     const tr = el('tr', null, r.status === 'cancelled' ? 'cancelled' : '');
-    [r.date, `${r.start}-${r.end}`, r.service, r.barber, r.name, r.phone].forEach((t) => tr.append(el('td', t)));
+    const paidText = r.payment === 'salong' ? 'I salongen' : r.payment === 'kort' ? (r.paid ? 'Kort, betald' : 'Kort, inte betald') : (r.paid ? 'Swish, betald' : 'Swish, inte kontrollerad');
+    [String(r.id), r.date, `${r.start}-${r.end}`, r.service, r.barber, r.name, r.phone, paidText].forEach((t) => tr.append(el('td', t)));
     const td = el('td');
+    if (r.status === 'confirmed' && r.payment === 'swish' && !r.paid) {
+      const ok = el('button', 'Markera betald', 'btn'); ok.type = 'button';
+      ok.addEventListener('click', async () => { await api(`/api/admin/bookings/${r.id}/paid`, {}); loadBookings(); });
+      td.append(ok, ' ');
+    }
     if (r.status === 'confirmed') {
       const b = el('button', 'Avboka', 'btn quiet'); b.type = 'button';
       b.addEventListener('click', async () => { if (window.confirm(`Avboka ${r.name} ${r.date} kl. ${r.start}?`)) { await api(`/api/admin/bookings/${r.id}/cancel`, {}); loadBookings(); } });
@@ -40,11 +46,13 @@ async function loadBookings() {
     }
     tr.append(td); tb.append(tr);
   });
-  if (!rows.length) { const tr = el('tr'); const td = el('td', 'Inga kommande bokningar.'); td.colSpan = 7; tr.append(td); tb.append(tr); }
+  if (!rows.length) { const tr = el('tr'); const td = el('td', 'Inga kommande bokningar.'); td.colSpan = 9; tr.append(td); tb.append(tr); }
 }
 
 async function loadConfig() {
   const c = await api('/api/admin/config');
+  $('swish-number').value = c.swish_number ? `${c.swish_number.slice(0, 3)} ${c.swish_number.slice(3, 6)} ${c.swish_number.slice(6, 8)} ${c.swish_number.slice(8)}` : '';
+  $('pay-now').textContent = c.pay === 'kort' ? 'Just nu: kunden betalar med kort, Klarna eller Swish via Stripe när hen bokar.' : c.pay === 'swish' ? 'Just nu: kunden betalar med Swish till ert nummer direkt efter bokningen.' : 'Just nu: kunden betalar i salongen.';
 
   const sv = $('services'); sv.replaceChildren();
   const serviceRow = (s) => {
@@ -117,6 +125,10 @@ $('gallery-file').addEventListener('change', async (e) => {
     if (!r.ok) { note.textContent = `${file.name}: ${d.error || 'gick inte att ladda upp'}`; e.target.value = ''; loadGallery(); return; }
   }
   note.textContent = 'Uppladdat. Nya bilder hamnar först.'; e.target.value = ''; loadGallery();
+});
+
+$('swish-save').addEventListener('click', async () => {
+  try { await api('/api/admin/settings', { swish_number: $('swish-number').value }); $('swish-note').textContent = 'Sparat'; loadConfig(); } catch (e) { $('swish-note').textContent = e.message; }
 });
 
 loadBookings(); loadConfig(); loadGallery();

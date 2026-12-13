@@ -205,6 +205,18 @@
           <div class="book__done" id="klar" hidden tabindex="-1">
             <h3 id="klar-rubrik">Tiden är bokad</h3>
             <p id="klar-text"></p>
+            <div class="swish" id="swish" hidden>
+              <canvas id="swish-qr" width="264" height="264" role="img" aria-label="QR-kod att skanna med Swish-appen"></canvas>
+              <div>
+                <dl class="summary">
+                  <div><dt>Swish-nummer</dt><dd id="swish-nummer"></dd></div>
+                  <div><dt>Belopp</dt><dd id="swish-belopp"></dd></div>
+                  <div><dt>Meddelande</dt><dd id="swish-meddelande"></dd></div>
+                </dl>
+                <a class="btn btn--primary" id="swish-lank">Öppna Swish</a>
+                <p class="book__note">På mobilen öppnar knappen Swish med allt ifyllt. På datorn skannar du koden med Swish-appen. Salongen ser betalningen i sin Swish.</p>
+              </div>
+            </div>
             <button class="btn btn--line" type="button" id="klar-ny">Boka en tid till</button>
           </div>
         </div>

@@ -65,11 +65,17 @@
     </section>
 
     <section class="mark" id="marke" aria-label="Lineros logga">
-      <div class="mark__frame">
-        <video id="logga-film" muted loop playsinline preload="metadata" poster="media/linero-logga.webp" width="720" height="1280" aria-label="Film utan ljud: Lineros logga sprängs ut ur en vägg och sugs tillbaka in i väggen">
-          <source src="media/linero-logga.mp4" type="video/mp4">
-        </video>
-        <button class="film__btn film__pause mark__pause" id="logga-paus" type="button" aria-pressed="false" hidden>Pausa filmen</button>
+      <div class="mark__stage">
+        <div class="mark__frame">
+          <video class="mark__scrub" id="logga-film" muted playsinline preload="auto" poster="media/linero-logga-start.webp" width="720" height="1280" aria-label="Film utan ljud: Lineros logga växer fram ur en vägg när man scrollar ner och går tillbaka in när man scrollar upp">
+            <source src="media/linero-logga-scroll.mp4" type="video/mp4">
+          </video>
+          <video class="mark__idle" id="logga-vila" muted loop playsinline preload="auto" poster="media/linero-logga.webp" width="720" height="1280" aria-hidden="true">
+            <source src="media/linero-logga-vila.mp4" type="video/mp4">
+          </video>
+          <img class="mark__still" src="media/linero-logga.webp" width="720" height="1280" alt="Lineros logga på väggen">
+          <button class="film__btn film__pause mark__pause" id="logga-paus" type="button" aria-pressed="false" hidden>Pausa filmen</button>
+        </div>
       </div>
     </section>
 

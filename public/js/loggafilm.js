@@ -1,22 +1,68 @@
-// Logga-filmen: går runt utan skarv, alltid utan ljud (filen har inget ljudspår).
-// Den spelas bara när den syns, kan pausas med knappen, och visas som stillbild vid minskad rörelse.
+// Logga-filmen, alltid utan ljud. Loggan växer fram ur väggen när man scrollar ner
+// och går tillbaka in i väggen när man scrollar upp: scrollen styr scroll-filmens tid
+// (varje bildruta i den filen är en nyckelruta, så den går att spola åt båda hållen).
+// När loggan är helt framme tar vilo-filmen över; dess första bildruta är scroll-filmens sista.
+// Vid minskad rörelse visas bara stillbilden.
 
-export function mountLogoFilm(section, video, pauseBtn, { still = false } = {}) {
-  if (still) return;        // stillbilden (poster) visas och inget spelas
+const clamp = (x) => Math.min(1, Math.max(0, x));
+
+export function mountLogoFilm(section, scrub, idle, pauseBtn, { still = false } = {}) {
+  if (still) { section.classList.add('mark--still'); return; }
+  section.classList.add('mark--scroll');
   pauseBtn.hidden = false;
-  let visible = false, userPaused = false;
+
+  let target = 0, shown = 0, visible = false, userPaused = false, raf = 0;
+
+  // Hur långt loggan har kommit fram: 0 när sektionens överkant når 60 % ner i fönstret,
+  // 1 när man har scrollat 60 % av fönsterhöjden in i den fästa delen.
+  function measure() {
+    const vh = window.innerHeight || 1;
+    const top = section.getBoundingClientRect().top;
+    target = clamp((vh * 0.6 - top) / (vh * 1.2));
+  }
+
+  function showIdle(on) {
+    section.classList.toggle('mark--vila', on);
+    if (on && !userPaused && !document.hidden) idle.play().catch(() => {});
+    else if (!idle.paused) { idle.pause(); }
+    if (!on) idle.currentTime = 0;
+  }
+
+  function tick() {
+    raf = 0;
+    shown += (target - shown) * 0.22;                     // mjukt efter scrollen
+    if (Math.abs(target - shown) < 0.002) shown = target;
+    const d = scrub.duration;
+    if (d && Number.isFinite(d)) {
+      const t = Math.min(d - 0.001, shown * d);
+      if (Math.abs(scrub.currentTime - t) > 1 / 60) scrub.currentTime = t;
+    }
+    showIdle(shown >= 0.999 && visible);
+    if (shown !== target) raf = requestAnimationFrame(tick);
+  }
+  const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  const onScroll = () => { measure(); kick(); };
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; onScroll(); }, { threshold: 0 }).observe(section);
+  scrub.addEventListener('loadedmetadata', onScroll);
+
+  // iOS: filmen måste ha startats en gång av användaren innan den går att spola.
+  const unlock = () => {
+    scrub.play().then(() => scrub.pause()).catch(() => {});
+    window.removeEventListener('touchstart', unlock);
+    window.removeEventListener('pointerdown', unlock);
+  };
+  window.addEventListener('touchstart', unlock, { passive: true });
+  window.addEventListener('pointerdown', unlock);
 
   const label = () => {
     pauseBtn.textContent = userPaused ? 'Spela filmen' : 'Pausa filmen';
     pauseBtn.setAttribute('aria-pressed', String(userPaused));
   };
-  function sync() {
-    const should = visible && !userPaused && !document.hidden;
-    if (should && video.paused) video.play().catch(() => {});
-    else if (!should && !video.paused) video.pause();
-  }
-  pauseBtn.addEventListener('click', () => { userPaused = !userPaused; label(); sync(); });
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }, { threshold: 0.01 }).observe(section);
-  document.addEventListener('visibilitychange', sync);
+  pauseBtn.addEventListener('click', () => { userPaused = !userPaused; label(); showIdle(section.classList.contains('mark--vila')); });
+  document.addEventListener('visibilitychange', () => showIdle(section.classList.contains('mark--vila')));
   label();
+  onScroll();
 }

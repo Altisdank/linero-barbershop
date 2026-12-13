@@ -30,7 +30,7 @@ Folk på Linero och i Lund ska se pris och öppettider direkt och kunna boka en 
 - `/?tema=jul`, `nyar` eller `bus` visar ett tema oavsett datum. Datumen står i `season()` i `public/js/site.js`, förloppen i `story()` i `public/js/pole.js`.
 
 ## Logga-filmen (2026-12-13)
-Salongens logga-film (`public/media/linero-logga.mp4`, 720x1280, 31,4 s, gjord för att gå runt sömlöst) ligger direkt efter första skärmen. Bilden är oförändrad. Ägaren har tagit bort musiken helt, så filen har inget ljudspår och sidan har inga ljudreglage. Filmen går runt, spelas bara när den syns och kan pausas. Vid minskad rörelse visas stillbilden. Koden står i `public/js/loggafilm.js`.
+Direkt efter första skärmen. Sektionen är högre än fönstret och scenen fästs medan man scrollar igenom den. Loggan syns först som en svag relief i väggen och lyfter sedan ut med lite djup och skugga, och ett mjukt ljus sveper över. Scrollar man upp går den tillbaka in i väggen. När loggan är helt framme går en lugn vilo-film runt. Inget ljud. Vid minskad rörelse visas stillbilden. Koden står i `public/js/loggafilm.js`.
 
 ## Bildraden (2026-12-13)
 Den man har bläddrat till står i mitten och är störst, de andra är mindre och dämpade. Man bläddrar med pilknapparna, genom att dra, med piltangenterna eller genom att klicka på en bild. Ett klipp spelas bara när det står i mitten. Bilder och klipp ligger i `public/galleri/` och sköts från adminsidan (se README).

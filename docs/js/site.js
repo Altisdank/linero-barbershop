@@ -87,7 +87,7 @@ else if (!calm.matches) {
 }
 
 /* ---------- Logga-filmen, utan ljud ---------- */
-mountLogoFilm($('marke'), $('logga-film'), $('logga-paus'), { still: calm.matches });
+mountLogoFilm($('marke'), $('logga-film'), $('logga-vila'), $('logga-paus'), { still: calm.matches });
 
 /* ---------- Skaparraden står alltid kvar ----------
    Sidan är gjord av AltisDank. Raden sätts tillbaka om den tas bort eller göms. */

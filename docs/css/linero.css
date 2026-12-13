@@ -289,12 +289,21 @@ h3, legend { font: 700 1.375rem/1.2 var(--text); }
 [data-bakgrund="vaggen"] .foot { background: color-mix(in srgb, var(--svart) 66%, transparent); }
 [data-bakgrund="vaggen"] .book__card, [data-bakgrund="vaggen"] .book__done { border: 1px solid var(--linje); }
 
-/* ---------- Logga-filmen: stående film mitt på en svart yta, med stillbilden utdragen som sidor ---------- */
-.mark { position: relative; z-index: 1; min-height: 100svh; display: grid; place-items: center; overflow: hidden; background: var(--svart) url("../media/linero-logga.webp") center / cover no-repeat; color: var(--vit); }
+/* ---------- Logga-filmen: loggan växer fram ur väggen när man scrollar, och går tillbaka in när man scrollar upp ----------
+   Sektionen är högre än fönstret och scenen fästs medan man scrollar igenom den. */
+.mark { position: relative; z-index: 1; background: var(--svart) url("../media/linero-logga.webp") center / cover no-repeat; color: var(--vit); }
 .mark::before { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--svart) 72%, transparent); }
+.mark--scroll { height: 220svh; }
+.mark__stage { position: sticky; top: 0; height: 100svh; display: grid; place-items: center; overflow: hidden; }
+.mark--still .mark__stage { position: relative; }
 .mark__frame { position: relative; height: 100svh; aspect-ratio: 9 / 16; max-width: 100%; }
-.mark__frame video { width: 100%; height: 100%; object-fit: cover; }
-.mark__pause { left: 1rem; bottom: 1rem; }
+.mark__frame :is(video, img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.mark__idle { opacity: 0; transition: opacity .2s linear; }
+.mark--vila .mark__idle { opacity: 1; }
+.mark__still { display: none; }
+.mark--still .mark__still { display: block; }
+.mark--still :is(.mark__scrub, .mark__idle) { display: none; }
+.mark__pause { left: 1rem; bottom: 1rem; z-index: 1; }
 
 /* filmen i sitt eget format, 9:16 */
 .film--hog { aspect-ratio: 9 / 16; }

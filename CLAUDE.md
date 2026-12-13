@@ -23,7 +23,7 @@ Läs `design.md` innan du ändrar utseendet.
 - Rubrikerna är i Great Vibes (ägarens val), klottret i Mr Dafoe. Ingen gotisk skrift: ägaren har sagt nej till den.
 - Scenen har alltid en busunge: nisse som sprejar till jul (1-25 december, med snö), unge med raketer till nyår (26 december-6 januari), unge i luvtröja som sprejar annars. Nya teman följer samma idé: någon gör något busigt och springer när blåljuset kommer.
 - Skaparraden "Skapad av AltisDank" i sidfoten ska alltid stå kvar. Ta inte bort den eller koden som sätter tillbaka den.
-- Logga-filmen (`public/media/linero-logga.mp4`): bilden får inte kodas om eller ändras. Ljudspåret är borttaget på ägarens begäran (2026-12-13).
+- Logga-filmen (2026-12-13, ägarens önskan): loggan växer fram ur väggen när man scrollar ner och går tillbaka in när man scrollar upp, utan musik och utan explosion. `public/media/linero-logga-scroll.mp4` styrs av scrollen och måste ha en nyckelruta i varje bildruta (koda med `-g 1`), annars hackar spolningen. `linero-logga-vila.mp4` tar vid när loggan är framme; dess första bildruta är scroll-filmens sista. Koden står i `public/js/loggafilm.js`.
 - Ingen musik och inget ljud på sidan: ägaren har tagit bort det. Lägg inte tillbaka ljud utan att ägaren ber om det.
 - Bokningen är avstängd tills ägaren har bestämt betalsätt (2026-12-13). Den slås på under Betalning i admin ("Visa bokningen på hemsidan"). Avstängd finns ingen bokning på sidan, knapparna ringer salongen och `POST /api/bookings` svarar 503. Det som skiljer står mellan `<!--OM_BOKNING-->`, `<!--ANNARS-->` och `<!--SLUT-->` i `public/index.html`. Koden för bokning och betalning ligger kvar: ta inte bort den.
 - Bakgrundsbilden och det mörka temat slås på med `data-bakgrund="vaggen"` på `<html>`.

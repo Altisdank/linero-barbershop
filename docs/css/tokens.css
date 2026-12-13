@@ -11,6 +11,7 @@
 @font-face { font-family: "Familjen Grotesk"; src: url("../fonts/familjen-grotesk-latin-ext-wght-normal.woff2") format("woff2"); font-weight: 400 700; font-display: swap;
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 
+@font-face { font-family: "Great Vibes"; src: url("../fonts/great-vibes-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Mr Dafoe"; src: url("../fonts/mr-dafoe-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 
 :root {
@@ -31,7 +32,7 @@
   --lykta: #efb04a;
   --fokus: #4d86ff;
 
-  --rubrik: "Mr Dafoe", "Brush Script MT", cursive;   /* stora rubriker: ren penselskrift i Chicano-stil */
+  --rubrik: "Great Vibes", "Snell Roundhand", cursive;   /* stora rubriker: kalligrafi, vald av ägaren */
   --pa-rod: #ffffff;
   --text: "Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
   --klotter: "Mr Dafoe", "Brush Script MT", cursive;

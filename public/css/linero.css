@@ -285,3 +285,19 @@ h3, legend { font: 700 1.375rem/1.2 var(--text); }
 [data-bakgrund="vaggen"] .band--moss { background: color-mix(in srgb, var(--mossa) 84%, transparent); }
 [data-bakgrund="vaggen"] .foot { background: color-mix(in srgb, var(--svart) 66%, transparent); }
 [data-bakgrund="vaggen"] .book__card, [data-bakgrund="vaggen"] .book__done { border: 1px solid var(--linje); }
+
+/* ---------- Loggan på kakelväggen: scenen sitter fast medan man scrollar igenom avsnittet ---------- */
+.mark { position: relative; z-index: 1; height: 230svh; background: var(--svart); color: var(--vit); }
+.mark__stage { position: sticky; top: 0; height: 100svh; overflow: hidden; display: grid; place-items: center; }
+.mark__stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mark__still { display: none; width: min(60vw, 26rem); height: auto; }
+.mark.is-still { height: 100svh; }
+.mark.is-plain canvas { display: none; }
+.mark.is-plain .mark__still { display: block; }
+
+/* filmen i sitt eget format, 9:16 */
+.film--hog { aspect-ratio: 9 / 16; }
+
+/* ---------- Snön (jul) ---------- */
+.sno { position: fixed; inset: 0; z-index: 20; width: 100%; height: 100%; pointer-events: none; opacity: .9; transition: opacity .6s var(--ut); }
+.sno.is-low { opacity: .4; }

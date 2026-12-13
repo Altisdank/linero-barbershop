@@ -1,19 +1,66 @@
 import { mountPole } from './pole.js';
 import { startBooking } from './boka.js';
+import { mountLogo } from './logga.js';
 
 const $ = (id) => document.getElementById(id);
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 const fmt = (m) => (m % 60 ? `${Math.floor(m / 60)}.${String(m % 60).padStart(2, '0')}` : String(m / 60));
 const DAYS = ['måndag', 'tisdag', 'onsdag', 'torsdag', 'fredag', 'lördag', 'söndag'];
 
+/* ---------- Årstidens bus ----------
+   Scenen har alltid en busunge. Till jul (1-25 december) är det en nisse som sprejar och det snöar.
+   Till nyår (26 december-6 januari) tänder ungen raketer. Resten av året sprejar en unge i luvtröja.
+   /?tema=jul, nyar eller bus visar ett tema oavsett datum. */
+function season() {
+  const asked = new URLSearchParams(window.location.search).get('tema');
+  if (['jul', 'nyar', 'bus'].includes(asked)) return asked;
+  const d = new Date(), month = d.getMonth() + 1, day = d.getDate();
+  if (month === 12 && day <= 25) return 'jul';
+  if ((month === 12 && day >= 26) || (month === 1 && day <= 6)) return 'nyar';
+  return 'bus';
+}
+const tema = season();
+document.documentElement.dataset.tema = tema;
+
 /* ---------- Barberstolpen ---------- */
 const hero = $('top');
+/* ---------- Snön: några lugna flingor över sidan, tätast på första skärmen ---------- */
+const snow = (() => {
+  const canvas = $('sno');
+  if (tema !== 'jul' || calm.matches) return { pause() {} };
+  canvas.hidden = false;
+  const ctx = canvas.getContext('2d');
+  let w = 0, h = 0, raf = 0, last = 0, stopped = false;
+  const flakes = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: 0.8 + Math.random() * 2.2, v: 0.03 + Math.random() * 0.05, sway: Math.random() * 6.28, a: 0.35 + Math.random() * 0.5 }));
+  const size = () => { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; };
+  function frame(now) {
+    raf = 0;
+    const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = 'white';
+    for (const f of flakes) {
+      f.y += f.v * dt * (0.6 + f.r / 3); f.sway += dt * 0.8;
+      if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+      ctx.globalAlpha = f.a;
+      ctx.beginPath(); ctx.arc((f.x + Math.sin(f.sway) * 0.012) * w, f.y * h, f.r, 0, 6.2832); ctx.fill();
+    }
+    if (!stopped && !document.hidden) raf = requestAnimationFrame(frame);
+  }
+  const go = () => { if (!raf && !stopped && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+  window.addEventListener('resize', size);
+  document.addEventListener('visibilitychange', go);
+  window.addEventListener('scroll', () => canvas.classList.toggle('is-low', window.scrollY > window.innerHeight * 0.6), { passive: true });
+  size(); go();
+  return { pause(v) { stopped = v; go(); } };
+})();
+
 const wide = window.matchMedia('(min-width: 900px)');
 const pole = mountPole($('stolpe'), {
   still: calm.matches,
   centre: () => (wide.matches ? 0.9 : 0.82),             // stolpen står till höger, klottret får väggen till vänster
   limit: () => (!wide.matches ? 0 : window.innerWidth < 1200 ? 0.4 : 0.3),   // så långt till vänster får klottret nå: aldrig in under texten
   tag: { word: 'Vikingavägen', family: 'Mr Dafoe' },
+  theme: tema,
 });
 // Granskning: /?scen=6000 hoppar sex sekunder in i scenen.
 const scen = new URLSearchParams(window.location.search).get('scen');
@@ -28,10 +75,16 @@ else if (!calm.matches) {
   btn.addEventListener('click', () => {
     const paused = !pole.paused;
     pole.pause(paused);
+    snow.pause(paused);
     btn.setAttribute('aria-pressed', String(paused));
     btn.textContent = paused ? 'Starta rörelsen' : 'Pausa rörelsen';
   });
 }
+
+/* ---------- Loggan på kakelväggen ---------- */
+const marke = $('marke');
+if (calm.matches) marke.classList.add('is-still');
+if (!mountLogo(marke, $('logga'), '/img/logo-vit-stor.png', { still: calm.matches })) marke.classList.add('is-plain');
 
 /* ---------- Meny ---------- */
 const nav = $('nav');

@@ -21,15 +21,28 @@ Folk på Linero och i Lund ska se pris och öppettider direkt och kunna boka en 
 - Väggmålningens del med texten "VIKINGAVÄGEN", vägen, bussen och gatlyktorna ligger fast bakom alla avsnitt efter första skärmen. Bilden är ihopsydd av tolv bildrutor ur salongens film (`public/media/vikingavagen-bred.webp` och `-hog.webp`).
 - De ljusa avsnitten blir mörka ovanpå bilden. Det görs med ett enda attribut: `data-bakgrund="vaggen"` på `<html>` i `public/index.html`. Tas attributet bort är sidan ljus som förut.
 
+## Busungen och årstiderna (tillagt 2026-12-13)
+Ägarens idé: scenen har alltid en busunge som gör något busigt, och blåljuset får honom att springa.
+- 1-25 december: en nisse sprejar "Vikingavägen". Han tittar bakåt när blåljuset kommer, sprejar färdigt i all hast och springer ut till höger bakom stolpen. Det snöar över sidan.
+- 26 december-6 januari: ordet står redan på väggen. En unge i luvtröja tänder fyra raketer, och springer när blåljuset kommer.
+- Resten av året: en unge i luvtröja sprejar ordet, som nissen men utan luva och snö.
+- `/?tema=jul`, `nyar` eller `bus` visar ett tema oavsett datum. Datumen står i `season()` i `public/js/site.js`, förloppen i `story()` i `public/js/pole.js`.
+
+## Loggan på kakelväggen (tillagt 2026-12-13)
+Salongens åtta sekunder långa logga-film (kakel, rök, loggan som tänds) är omgjord som en scen ritad med kod (`public/js/logga.js`), eftersom filmen bara finns i 480 pixlars bredd. Den ligger direkt efter första skärmen och styrs helt av scrollen: varmt ljus över kaklet, stolpens ränder som sveper över väggen, loggan som tänds, ånga som stiger. Inget rör sig när man inte scrollar.
+
 ## Färger (står i `public/css/tokens.css`)
 Svart och vitt från salongen, rött och blått från stolpen, mossgrönt och lyktgult från väggmålningen. Rött används bara för huvudknappen och sprejstrecket.
 
 ## Typsnitt (alla fria, OFL, filerna ligger i `public/fonts`)
-- Mr Dafoe: stora rubriker, klottret på väggen och "Vikingavägen" i sidfoten. Ren penselskrift i Chicano-stil ur Stencil-repot. (Besley och Grenze Gotisch provades först. Ägaren valde bort den gotiska helt: använd aldrig gotisk skrift här.)
+- Great Vibes: stora rubriker och "Vikingavägen" i sidfoten. Kalligrafi ur Stencil-repot, vald av ägaren bland sex alternativ (bilden `visning/6-valj-rubrikfont.jpg`).
+- Mr Dafoe: klottret på väggen och rubriken om väggmålningen. Penselskrift ur Stencil-repot.
+- Aldrig gotisk skrift: ägaren har sagt nej till den.
 - Familjen Grotesk: text, små rubriker och priser. Svenskt typsnitt.
 
 ## Upplägg
-1. Första skärmen: rubrik, pris och öppettider, Boka tid och Ring, scenen med stolpen.
+1. Första skärmen: rubrik, pris och öppettider, Boka tid och Ring, scenen med stolpen och busungen.
+1b. Loggan på kakelväggen, som tänds med scrollen.
 2. Priser: varje rad är en länk som väljer behandlingen i bokningen.
 3. Klippningar: rad med salongens egna bilder.
 4. Öppettider och adress, med filmen från luften in i salongen.

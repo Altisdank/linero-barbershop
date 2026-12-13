@@ -13,7 +13,7 @@
   <meta property="og:locale" content="sv_SE">
   <link rel="icon" href="/img/ikon-180.png">
   <link rel="apple-touch-icon" href="/img/ikon-180.png">
-  <link rel="preload" href="/fonts/mr-dafoe-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/great-vibes-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/familjen-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/linero.css"><!--JSONLD-->
@@ -59,6 +59,13 @@
         <p class="status" id="status" hidden></p>
       </div>
       <button class="pause" id="paus" type="button" aria-pressed="false" hidden>Pausa rörelsen</button>
+    </section>
+
+    <section class="mark" id="marke" aria-label="Linero Barbershop">
+      <div class="mark__stage">
+        <canvas id="logga" aria-hidden="true"></canvas>
+        <img class="mark__still" src="/img/logo-vit-stor.png" width="846" height="818" alt="Linero Barbershop" loading="lazy" decoding="async">
+      </div>
     </section>
 
     <section class="band band--light" id="priser">
@@ -122,8 +129,8 @@
             </div>
           </dl>
         </div>
-        <figure class="film" data-film>
-          <video muted loop playsinline preload="none" poster="/media/in-i-salongen.webp" width="720" height="1080" aria-label="Film utan ljud: från luften över Linero, fram till dörren på Vikingavägen 17E och in i salongen">
+        <figure class="film film--hog" data-film>
+          <video muted loop playsinline preload="none" poster="/media/in-i-salongen.webp" width="480" height="854" aria-label="Film utan ljud: från luften över Linero, fram till dörren på Vikingavägen 17E och in i salongen">
             <source src="/media/in-i-salongen.mp4" type="video/mp4">
           </video>
           <button class="film__btn film__pause" type="button" aria-pressed="false">Spela filmen</button>
@@ -246,6 +253,8 @@
       <p class="foot__fine">Film från Linero Barbershops Instagram. <a class="link" href="/admin">För personal</a></p>
     </div>
   </footer>
+
+  <canvas class="sno" id="sno" aria-hidden="true" hidden></canvas>
 
   <div class="bar" id="bar">
     <a class="btn btn--primary" href="#boka">Boka tid</a>

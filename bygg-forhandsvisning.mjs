@@ -14,7 +14,7 @@ fs.rmSync(out, { recursive: true, force: true });
 fs.cpSync(path.join(root, 'public'), out, { recursive: true, filter: (f) => !/admin\.(html|js|css)$/.test(f) });
 
 // Sökvägar som börjar vid webbplatsens rot görs relativa, så att sidan fungerar i en undermapp.
-const DIRS = '(css|js|img|media|fonts)';
+const DIRS = '(css|js|img|media|fonts|galleri)';
 let html = renderIndex()
   .replace(new RegExp(`(["'\\s,])/${DIRS}/`, 'g'), '$1$2/')
   .replace('<html lang="sv"', '<html lang="sv" data-demo')

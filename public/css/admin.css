@@ -2,7 +2,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { overflow-x: clip; }
 body { margin: 0; overflow-x: clip; font: 400 1.0625rem/1.5 var(--text); color: var(--svart); background: var(--papper); }
-h1, h2 { font-family: var(--rubrik); font-weight: 800; margin: 0; }
+h1, h2 { font-family: var(--text); font-weight: 700; margin: 0; }   /* rak text i admin: lättläst i små storlekar */
 h1 { font-size: 1.75rem; margin-right: auto; }
 h2 { font-size: 1.5rem; margin-bottom: 1rem; }
 :focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
@@ -32,3 +32,5 @@ tr.cancelled td { color: var(--gra); text-decoration: line-through; }
 .btn.quiet:hover { background: var(--svart); color: var(--vit); }
 .saved { color: var(--gra); align-self: center; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.thumb { width: 4.5rem; height: 5.6rem; object-fit: cover; background: var(--bildgrund); }
+.row input[type="file"] { font: inherit; max-width: 100%; }

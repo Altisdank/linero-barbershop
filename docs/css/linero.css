@@ -110,11 +110,13 @@ h3, legend { font: 700 1.375rem/1.2 var(--text); }
 
 /* ---------- Klippningar ---------- */
 .rail-nav { display: flex; gap: .6rem; }
-.rail { display: flex; gap: .75rem; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
-  padding-inline: max(var(--edge), (100vw - var(--wide)) / 2); }
+/* Bildraden: den man har bläddrat till står i mitten och är störst. Skalan sätts av site.js medan man bläddrar. */
+.rail { --kort: clamp(15rem, 26vw, 24rem); position: relative; display: flex; align-items: center; gap: .25rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  padding: 1rem calc(50% - var(--kort) / 2); }
 .rail::-webkit-scrollbar { display: none; }
-.rail li { flex: 0 0 clamp(15rem, 27vw, 25rem); aspect-ratio: 4 / 5; overflow: hidden; background: var(--bildgrund); }
-.rail img { width: 100%; height: 100%; object-fit: cover; }
+.rail li { flex: 0 0 var(--kort); aspect-ratio: 4 / 5; overflow: hidden; scroll-snap-align: center; background: var(--bildgrund); transform: scale(.8); opacity: .5; will-change: transform; cursor: pointer; }
+.rail li.is-on { cursor: default; }
+.rail img, .rail video { width: 100%; height: 100%; object-fit: cover; }
 
 /* ---------- Öppettider och film ---------- */
 .split { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: center; gap: clamp(2rem, 6vw, 6rem); }
@@ -245,7 +247,7 @@ h3, legend { font: 700 1.375rem/1.2 var(--text); }
 
   .head--row { grid-template-columns: 1fr; }
   .rail-nav { display: none; }
-  .rail li { flex-basis: 62vw; }
+  .rail { --kort: 68vw; }
 
   .split, .book, .wall { grid-template-columns: minmax(0, 1fr); }
   .wall__text { order: -1; }
@@ -291,7 +293,9 @@ h3, legend { font: 700 1.375rem/1.2 var(--text); }
 .mark::before { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--svart) 72%, transparent); }
 .mark__frame { position: relative; height: 100svh; aspect-ratio: 9 / 16; max-width: 100%; }
 .mark__frame video { width: 100%; height: 100%; object-fit: cover; }
-.mark__sound { position: absolute; right: 1rem; bottom: 1rem; }
+.mark__controls { position: absolute; right: 1rem; bottom: 1rem; display: flex; flex-direction: column; align-items: flex-end; gap: .5rem; }
+.mark__volume { display: flex; align-items: center; gap: .6rem; min-height: 3rem; padding: 0 1.1rem; border-radius: 999px; background: var(--svart); color: var(--vit); font-weight: 600; font-size: 1rem; }
+.mark__volume input { width: 7rem; accent-color: var(--rod); cursor: pointer; }
 .mark__pause { left: 1rem; bottom: 1rem; }
 
 /* filmen i sitt eget format, 9:16 */

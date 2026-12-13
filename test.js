@@ -48,3 +48,31 @@ console.log('Alla tester gick igenom');
   assert.ok(availableSlots(db2, { date: todayStr(sun2), serviceId: 1, now: new Date() }).length > 0, 'söndag öppet');
   console.log('Fönstertester gick igenom');
 }
+
+// Galleriet: lista, uppladdning och borttagning
+{
+  const fs = await import('node:fs'); const os = await import('node:os'); const path = await import('node:path');
+  const { listGallery, saveGallery, addToGallery, removeFromGallery } = await import('./gallery.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'galleri-'));
+  const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(40)]);
+  const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 0x20]), Buffer.from('ftypisom'), Buffer.alloc(40)]);
+  assert.deepEqual(listGallery(dir), []);
+  assert.equal(addToGallery(dir, 'Skin Fade åäö.JPG', jpg), 'skin-fade-aao.jpg');
+  assert.equal(addToGallery(dir, 'skin fade åäö.jpg', jpg), 'skin-fade-aao-2.jpg', 'samma namn får ett nummer');
+  assert.equal(addToGallery(dir, 'klipp.mp4', mp4), 'klipp.mp4');
+  assert.deepEqual(listGallery(dir).map((g) => g.typ + ':' + g.fil), ['film:klipp.mp4', 'bild:skin-fade-aao-2.jpg', 'bild:skin-fade-aao.jpg'], 'nytt först');
+  assert.throws(() => addToGallery(dir, 'virus.exe', jpg), { code: 'INVALID' });
+  assert.throws(() => addToGallery(dir, 'falsk.jpg', Buffer.from('<script>alert(1)</script>....')), { code: 'INVALID' }, 'innehållet måste stämma med ändelsen');
+  assert.throws(() => addToGallery(dir, '../../ute.jpg', Buffer.alloc(9 * 1024 * 1024, 1)), { code: 'INVALID' }, 'för stor bild');
+  assert.equal(addToGallery(dir, '../../ute.jpg', jpg), 'ute.jpg', 'sökvägar i namnet tas bort');
+  assert.ok(fs.existsSync(path.join(dir, 'ute.jpg')));
+  fs.writeFileSync(path.join(dir, '03-egen-bild.webp'), Buffer.concat([Buffer.from('RIFF0000WEBP'), Buffer.alloc(20)]));   // lagd direkt i mappen
+  const all = listGallery(dir);
+  assert.equal(all[all.length - 1].fil, '03-egen-bild.webp'); assert.equal(all[all.length - 1].text, 'Egen bild');
+  saveGallery(dir, [{ fil: 'klipp.mp4', text: 'Fade på en minut' }, { fil: 'finns-inte.jpg', text: 'x' }]);
+  assert.equal(listGallery(dir)[0].text, 'Fade på en minut'); assert.equal(listGallery(dir).length, 5, 'filer utanför listan kommer med ändå');
+  assert.equal(removeFromGallery(dir, '../klipp.mp4'), true); assert.equal(removeFromGallery(dir, 'klipp.mp4'), false);
+  assert.equal(listGallery(dir).length, 4);
+  fs.rmSync(dir, { recursive: true, force: true });
+  console.log('Galleritester gick igenom');
+}

@@ -85,4 +85,38 @@ async function loadConfig() {
     hh.append(row);
   });
 }
-loadBookings(); loadConfig();
+// ---------- Bilder och klipp ----------
+let gallery = [];
+function drawGallery() {
+  const box = $('gallery'); box.replaceChildren();
+  gallery.forEach((g, i) => {
+    const row = el('div', null, 'row');
+    const thumb = el(g.typ === 'film' ? 'video' : 'img', null, 'thumb');
+    thumb.src = `/galleri/${encodeURIComponent(g.fil)}`;
+    if (g.typ === 'film') { thumb.muted = true; thumb.preload = 'metadata'; } else thumb.alt = '';
+    const text = field('Beskrivning (läses upp för den som inte ser bilden)', 'text', g.text, { className: 'wide' });
+    text.input.addEventListener('input', () => { g.text = text.input.value; });
+    const move = (label, to) => { const b = el('button', label, 'btn quiet'); b.type = 'button'; b.disabled = to < 0 || to >= gallery.length; b.addEventListener('click', () => { gallery.splice(to, 0, gallery.splice(i, 1)[0]); drawGallery(); }); return b; };
+    const del = el('button', 'Ta bort', 'btn quiet'); del.type = 'button';
+    del.addEventListener('click', async () => { if (!window.confirm(`Ta bort ${g.fil}?`)) return; await api('/api/admin/gallery/delete', { fil: g.fil }); loadGallery(); });
+    row.append(thumb, text.wrap, move('Tidigare', i - 1), move('Senare', i + 1), del);
+    box.append(row);
+  });
+  if (!gallery.length) box.append(el('p', 'Inga bilder än.', 'help'));
+}
+async function loadGallery() { gallery = await api('/api/admin/gallery'); drawGallery(); }
+$('gallery-save').addEventListener('click', async () => {
+  try { await api('/api/admin/gallery/save', { rows: gallery.map(({ fil, text }) => ({ fil, text })) }); $('gallery-note').textContent = 'Sparat'; } catch (e) { $('gallery-note').textContent = e.message; }
+});
+$('gallery-file').addEventListener('change', async (e) => {
+  const note = $('gallery-note');
+  for (const file of e.target.files) {
+    note.textContent = `Laddar upp ${file.name} …`;
+    const r = await fetch('/api/admin/gallery/upload', { method: 'POST', headers: { 'X-Filename': encodeURIComponent(file.name) }, body: file });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { note.textContent = `${file.name}: ${d.error || 'gick inte att ladda upp'}`; e.target.value = ''; loadGallery(); return; }
+  }
+  note.textContent = 'Uppladdat. Nya bilder hamnar först.'; e.target.value = ''; loadGallery();
+});
+
+loadBookings(); loadConfig(); loadGallery();

@@ -87,7 +87,7 @@ else if (!calm.matches) {
 }
 
 /* ---------- Logga-filmen med ljud som följer scrollen ---------- */
-mountLogoFilm($('marke'), $('logga-film'), $('ljud'), $('logga-paus'), { still: calm.matches });
+mountLogoFilm($('marke'), $('logga-film'), $('ljud'), $('logga-paus'), $('volym'), { still: calm.matches });
 
 /* ---------- Skaparraden står alltid kvar ----------
    Sidan är gjord av AltisDank. Raden sätts tillbaka om den tas bort eller göms. */
@@ -143,19 +143,43 @@ document.querySelectorAll('[data-film]').forEach((fig) => {
   }, { threshold: 0.35 }).observe(fig);
 });
 
-/* ---------- Bildraden ---------- */
+/* ---------- Bildraden: den man har bläddrat till står i mitten, störst, och ett klipp spelas bara där ---------- */
 const rail = $('rail');
 const prev = $('rail-prev');
 const next = $('rail-next');
-const step = () => rail.querySelector('li').getBoundingClientRect().width * 2 + 24;
-const ends = () => {
-  prev.disabled = rail.scrollLeft < 8;
-  next.disabled = rail.scrollLeft + rail.clientWidth > rail.scrollWidth - 8;
-};
-prev.addEventListener('click', () => rail.scrollBy({ left: -step(), behavior: calm.matches ? 'auto' : 'smooth' }));
-next.addEventListener('click', () => rail.scrollBy({ left: step(), behavior: calm.matches ? 'auto' : 'smooth' }));
-rail.addEventListener('scroll', ends, { passive: true });
-ends();
+const cards = [...rail.children];
+let railFrame = 0, railSeen = false, current = cards[0];
+const middle = (li) => li.offsetLeft + li.offsetWidth / 2;
+function focusRail() {
+  railFrame = 0;
+  const mid = rail.scrollLeft + rail.clientWidth / 2;
+  let nearest = Infinity;
+  for (const li of cards) {
+    const away = Math.abs(middle(li) - mid), k = Math.min(1, away / li.offsetWidth);
+    li.style.transform = `scale(${(1 - 0.2 * k).toFixed(3)})`;
+    li.style.opacity = (1 - 0.5 * k).toFixed(2);
+    if (away < nearest) { nearest = away; current = li; }
+  }
+  for (const li of cards) {
+    const on = li === current, film = li.querySelector('video');
+    li.classList.toggle('is-on', on);
+    if (film) { if (on && railSeen && !calm.matches) film.play().catch(() => {}); else film.pause(); }
+  }
+  prev.disabled = current === cards[0];
+  next.disabled = current === cards[cards.length - 1];
+}
+const showCard = (li) => rail.scrollTo({ left: middle(li) - rail.clientWidth / 2, behavior: calm.matches ? 'auto' : 'smooth' });
+const stepRail = (by) => { const to = cards[cards.indexOf(current) + by]; if (to) showCard(to); };
+if (cards.length) {
+  prev.addEventListener('click', () => stepRail(-1));
+  next.addEventListener('click', () => stepRail(1));
+  rail.addEventListener('scroll', () => { if (!railFrame) railFrame = requestAnimationFrame(focusRail); }, { passive: true });
+  rail.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') { e.preventDefault(); stepRail(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); stepRail(-1); } });
+  cards.forEach((li) => li.addEventListener('click', () => { if (li !== current) showCard(li); }));
+  window.addEventListener('resize', focusRail);
+  new IntersectionObserver(([e]) => { railSeen = e.isIntersecting; focusRail(); }, { threshold: 0.2 }).observe(rail);
+  focusRail();
+}
 
 /* ---------- Mobilens knapprad: syns mellan första skärmen och bokningen ---------- */
 const bar = $('bar');

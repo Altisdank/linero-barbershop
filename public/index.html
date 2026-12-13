@@ -67,7 +67,10 @@
         <video id="logga-film" muted loop playsinline preload="metadata" poster="/media/linero-logga.webp" width="720" height="1280" aria-label="Film: Lineros logga sprängs ut ur en vägg, slår i takt med musiken och sugs tillbaka in i väggen">
           <source src="/media/linero-logga.mp4" type="video/mp4">
         </video>
-        <button class="btn btn--primary mark__sound" id="ljud" type="button" aria-pressed="false" hidden>Ljud på</button>
+        <div class="mark__controls" hidden>
+          <label class="mark__volume">Volym <input type="range" id="volym" min="0" max="100" step="1" value="30"></label>
+          <button class="btn btn--primary mark__sound" id="ljud" type="button" aria-pressed="false">Ljud på</button>
+        </div>
         <button class="film__btn film__pause mark__pause" id="logga-paus" type="button" aria-pressed="false" hidden>Pausa filmen</button>
       </div>
     </section>
@@ -94,19 +97,8 @@
           </div>
         </div>
       </div>
-      <ul class="rail" id="rail" tabindex="0" aria-label="Bilder på klippningar, bläddra i sidled">
-        <li><img src="/img/klippning-slickback-480.webp" srcset="/img/klippning-slickback-480.webp 480w, /img/klippning-slickback-800.webp 800w" sizes="(min-width: 900px) 27vw, 62vw" width="480" height="600" alt="Bakåtkammad klippning med låg fade och kort skägg"></li>
-        <li><img src="/img/skin-fade-480.webp" srcset="/img/skin-fade-480.webp 480w, /img/skin-fade-768.webp 768w" sizes="(min-width: 900px) 27vw, 62vw" width="480" height="600" loading="lazy" decoding="async" alt="Skin fade i sidorna med kort skägg"></li>
-        <li><img src="/img/lockig-taper-480.webp" srcset="/img/lockig-taper-480.webp 480w, /img/lockig-taper-768.webp 768w" sizes="(min-width: 900px) 27vw, 62vw" width="480" height="600" loading="lazy" decoding="async" alt="Lockigt hår med taper i nacken"></li>
-        <li><img src="/img/gra-sidbena-480.webp" srcset="/img/gra-sidbena-480.webp 480w, /img/gra-sidbena-768.webp 768w" sizes="(min-width: 900px) 27vw, 62vw" width="480" height="600" loading="lazy" decoding="async" alt="Grått hår med sidbena och kort skägg"></li>
-        <li><img src="/img/barnklippning-480.webp" srcset="/img/barnklippning-480.webp 480w, /img/barnklippning-800.webp 800w" sizes="(min-width: 900px) 27vw, 62vw" width="480" height="600" loading="lazy" decoding="async" alt="Barnklippning med fade och uppkammad lugg"></li>
-        <li><img src="/img/fade-skagg-480.webp" srcset="/img/fade-skagg-480.webp 480w, /img/fade-skagg-768.webp 768w" sizes="(min-width: 900px) 27vw, 62vw" width="480" height="600" loading="lazy" decoding="async" alt="Mörkt hår med fade och formklippt skägg"></li>
-        <li><img src="/img/blond-bakatkammad-480.webp" srcset="/img/blond-bakatkammad-480.webp 480w, /img/blond-bakatkammad-800.webp 800w" sizes="(min-width: 900px) 27vw, 62vw" width="480" height="600" loading="lazy" decoding="async" alt="Blont, bakåtkammat hår med kort nacke"></li>
-        <li><img src="/img/afro-taper-480.webp" width="480" height="600" loading="lazy" decoding="async" alt="Afro med taper i sidorna"></li>
-        <li><img src="/img/klassisk-herr-480.webp" srcset="/img/klassisk-herr-480.webp 480w, /img/klassisk-herr-768.webp 768w" sizes="(min-width: 900px) 27vw, 62vw" width="480" height="600" loading="lazy" decoding="async" alt="Klassisk kort herrklippning"></li>
-        <li><img src="/img/kort-fade-skagg-480.webp" srcset="/img/kort-fade-skagg-480.webp 480w, /img/kort-fade-skagg-768.webp 768w" sizes="(min-width: 900px) 27vw, 62vw" width="480" height="600" loading="lazy" decoding="async" alt="Kort klippning med fade och helskägg"></li>
-        <li><img src="/img/textur-lugg-480.webp" srcset="/img/textur-lugg-480.webp 480w, /img/textur-lugg-768.webp 768w" sizes="(min-width: 900px) 27vw, 62vw" width="480" height="600" loading="lazy" decoding="async" alt="Klippning med textur och kort lugg"></li>
-        <li><img src="/img/fade-helskagg-480.webp" srcset="/img/fade-helskagg-480.webp 480w, /img/fade-helskagg-768.webp 768w" sizes="(min-width: 900px) 27vw, 62vw" width="480" height="600" loading="lazy" decoding="async" alt="Fade med välansat helskägg"></li>
+      <ul class="rail" id="rail" tabindex="0" aria-label="Bilder och klipp på klippningar. Bläddra i sidled, den i mitten visas störst.">
+        <!--GALLERI-->
       </ul>
     </section>
 

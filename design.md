@@ -32,9 +32,15 @@ Folk på Linero och i Lund ska se pris och öppettider direkt och kunna boka en 
 ## Logga-filmen (2026-12-13)
 Salongens logga-film (`public/media/linero-logga.mp4`, 720x1280, 31,4 s med ljud, gjord för att gå runt sömlöst) ligger direkt efter första skärmen. Filen är oförändrad. Hur den beter sig står i `public/js/loggafilm.js`:
 - Den går runt, startar tyst och spelas bara när den syns. Vid minskad rörelse visas stillbilden.
-- Ljudet slås på med knappen "Ljud på" och följer sedan scrollen: svagt (5 %) när avsnittet är en skärm bort, fullt när det är mitt i bild. Med ljudet på börjar filmen strax innan den syns, så att musiken hinner tona in.
+- Ljudet följer scrollen: 30 % av vald volym när avsnittet är en skärm bort, hela den valda volymen när det är mitt i bild. Filmen börjar strax innan den syns, så att musiken hinner tona in.
 - På iPhone får en sida inte ändra en films volym, så ljudet går genom en volymratt i Web Audio.
 - Musiken: ägaren behöver ha rätt att använda den på hemsidan.
+
+## Bildraden (2026-12-13)
+Den man har bläddrat till står i mitten och är störst, de andra är mindre och dämpade. Man bläddrar med pilknapparna, genom att dra, med piltangenterna eller genom att klicka på en bild. Ett klipp spelas bara när det står i mitten. Bilder och klipp ligger i `public/galleri/` och sköts från adminsidan (se README).
+
+## Musiken i logga-filmen (ändrat 2026-12-13)
+Ägaren vill att musiken är igång från början men låg, med en volymkontroll på loggan. Volymen börjar på 30 %, och reglaget höjer. Webbläsare släpper inte fram ljud förrän besökaren har rört sidan, så ljudet kommer vid första tryck eller klick var som helst, eller direkt där webbläsaren tillåter det. Valet (av, på, volym) sparas till nästa besök.
 
 ## Skaparraden
 "Skapad av AltisDank" står alltid i sidfoten, liten och dämpad. Den står i sidan, och `site.js` sätter tillbaka den om den tas bort eller göms. Den ska inte tas bort.

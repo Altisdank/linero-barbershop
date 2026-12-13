@@ -25,6 +25,16 @@
       </table></div>
     </section>
     <section>
+      <h2>Bilder och klipp på klippningar</h2>
+      <p class="help">Det som ligger här visas i bildraden på hemsidan, i den här ordningen. Ladda upp bilder (jpg, png, webp, högst 8 MB) eller korta klipp (mp4, webm, högst 60 MB). Stående format passar bäst.</p>
+      <div id="gallery" class="rows"></div>
+      <div class="row">
+        <label>Ladda upp bild eller klipp <input type="file" id="gallery-file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" multiple></label>
+        <button class="btn" id="gallery-save" type="button">Spara ordning och texter</button>
+        <span class="saved" id="gallery-note" role="status"></span>
+      </div>
+    </section>
+    <section>
       <h2>Behandlingar och priser</h2>
       <p class="help">Det som står här visas direkt på hemsidan. Ett tidsfönster gör att behandlingen bara går att boka de tiderna.</p>
       <div id="services" class="rows"></div>

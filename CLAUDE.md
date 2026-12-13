@@ -9,7 +9,8 @@ Läs `design.md` innan du ändrar utseendet.
 - `db.js`: SQLite (inbyggd i Node). `booking.js`: lediga tider och bokning. `stripe.js`: betalning.
 - `public/index.html`, `public/css/tokens.css` (färger, typsnitt, mått), `public/css/linero.css`.
 - `public/js/pole.js`: scenen på första skärmen. `loggafilm.js`: logga-filmen och dess ljud. `site.js`: meny, filmer, bildrad. `boka.js`: bokningen.
-- `public/admin.html`: bokningar, behandlingar, barberare, öppettider. Skyddad med lösenord (`ADMIN_PASSWORD`).
+- `gallery.js` och mappen `public/galleri/`: bildraden. Ordning och texter i `galleri.json`.
+- `public/admin.html`: bokningar, bilder och klipp, behandlingar, barberare, öppettider. Skyddad med lösenord (`ADMIN_PASSWORD`).
 
 ## Förhandsversionen
 - `npm run forhandsvisning` bygger en statisk kopia i `docs/` för GitHub Pages. Där går bokningen i demoläge och inget sparas. Ändra aldrig i `docs/` för hand: bygg om.

@@ -7,15 +7,18 @@ import { fileURLToPath } from 'node:url';
 import { openDb } from './db.js';
 import { availableSlots, createBooking, confirmBooking, cancelPending, getBooking, fmt, todayStr } from './booking.js';
 import { paymentsEnabled, createCheckoutSession, retrieveSession, verifyWebhook } from './stripe.js';
+import { listGallery, saveGallery, addToGallery, removeFromGallery, MAX_FILM } from './gallery.js';
 
 const __dir = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(__dir, 'public');
+// Galleriets mapp. På ett webbhotell pekas den mot lagring som finns kvar mellan omstarter.
+const GALLERY = path.resolve(process.env.GALLERY_DIR || path.join(PUBLIC, 'galleri'));
 const PORT = Number(process.env.PORT || 3000);
 const ADMIN_USER = process.env.ADMIN_USER || 'admin';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin';
 const db = openDb();
 
-const MIME = { '.mp4': 'video/mp4', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon' };
+const MIME = { '.webm': 'video/webm', '.jpeg': 'image/jpeg', '.json': 'application/json; charset=utf-8', '.mp4': 'video/mp4', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon' };
 
 const send = (res, code, body, headers = {}) => {
   if (res.headersSent) return;
@@ -34,6 +37,15 @@ function readJson(req) {
     let size = 0; const chunks = [];
     req.on('data', (c) => { size += c.length; if (size > 20_000) { reject(Object.assign(new Error('För stor'), { code: 'INVALID' })); req.destroy(); } else chunks.push(c); });
     req.on('end', () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks)) : {}); } catch { reject(Object.assign(new Error('Ogiltig JSON'), { code: 'INVALID' })); } });
+    req.on('error', reject);
+  });
+}
+
+function readBuffer(req, limit) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', (c) => { size += c.length; if (size > limit) { reject(Object.assign(new Error('Filen är för stor.'), { code: 'INVALID' })); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
     req.on('error', reject);
   });
 }
@@ -172,6 +184,14 @@ async function api(req, res, url) {
       else db.prepare('INSERT INTO services (name, duration_min, price_sek, note, weekdays_only, from_min, to_min) VALUES (?,?,?,?,?,?,?)').run(...args);
       return send(res, 200, { ok: true });
     }
+    if (route === 'GET /api/admin/gallery') return send(res, 200, listGallery(GALLERY));
+    if (route === 'POST /api/admin/gallery/upload') {
+      const name = decodeURIComponent(String(req.headers['x-filename'] || ''));
+      const file = addToGallery(GALLERY, name, await readBuffer(req, MAX_FILM + 1024));
+      return send(res, 201, { fil: file });
+    }
+    if (route === 'POST /api/admin/gallery/save') { saveGallery(GALLERY, (await readJson(req)).rows); return send(res, 200, { ok: true }); }
+    if (route === 'POST /api/admin/gallery/delete') { return send(res, 200, { ok: removeFromGallery(GALLERY, (await readJson(req)).fil) }); }
     if (route === 'POST /api/admin/barbers') {
       const b = await readJson(req);
       const name = String(b.name || '').trim();
@@ -230,6 +250,9 @@ export function renderIndex() {
           <p class="price__sum">${sv.price_sek} kr</p>
         </a></li>`).join('');
   const hoursRows = groups.map((g) => `<span class="hours__row"><span>${esc(g.label)}</span> <span>${esc(g.text)}</span></span>`).join('');
+  const gallery = listGallery(GALLERY).map((g, i) => (g.typ === 'film'
+    ? `<li><video src="/galleri/${encodeURIComponent(g.fil)}" muted loop playsinline preload="metadata" aria-label="${esc(g.text || 'Klipp från salongen')}"></video></li>`
+    : `<li><img src="/galleri/${encodeURIComponent(g.fil)}" ${i > 1 ? 'loading="lazy" ' : ''}decoding="async" alt="${esc(g.text || 'Klippning hos Linero Barbershop')}"></li>`)).join('\n        ');
   const first = services[0];
   const EN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const ld = {
@@ -242,6 +265,7 @@ export function renderIndex() {
   return html
     .replace('<!--JSONLD-->', `\n  <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`)
     .replaceAll('<!--PRISER-->', priceRows)
+    .replaceAll('<!--GALLERI-->', gallery)
     .replaceAll('<!--OPPET_MENING-->', esc(sentence))
     .replaceAll('<!--OPPET_RADER-->', hoursRows)
     .replaceAll('<!--FORSTA_PRIS-->', first ? `${esc(first.name)} ${first.price_sek} kr` : '');
@@ -256,15 +280,17 @@ function serveStatic(req, res, url) {
     return res.end(req.method === 'HEAD' ? undefined : body);
   }
   if (p === '/admin') p = '/admin.html';
-  const file = path.normalize(path.join(PUBLIC, p));
-  if (!file.startsWith(PUBLIC + path.sep)) return send(res, 403, 'Forbidden');
+  const inGallery = p.startsWith('/galleri/');
+  const root = inGallery ? GALLERY : PUBLIC;
+  const file = path.normalize(path.join(root, inGallery ? p.slice('/galleri'.length) : p));
+  if (!file.startsWith(root + path.sep)) return send(res, 403, 'Forbidden');
   if (file.endsWith('admin.html') && !isAdmin(req)) {
     return send(res, 401, 'Inloggning krävs', { 'WWW-Authenticate': 'Basic realm="Admin"' });
   }
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return send(res, 404, 'Hittades inte');
     const ext = path.extname(file).toLowerCase();
-    const longLived = /^\/(fonts|img|media)\//.test(p);
+    const longLived = /^\/(fonts|img|media)\//.test(p);        // galleriet byts ofta och får därför ingen lång cache
     const etag = `"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
     const head = {
       'Content-Type': MIME[ext] || 'application/octet-stream', 'Accept-Ranges': 'bytes', ETag: etag,

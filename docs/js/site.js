@@ -84,7 +84,8 @@ else if (!calm.matches) {
 /* ---------- Loggan på kakelväggen ---------- */
 const marke = $('marke');
 if (calm.matches) marke.classList.add('is-still');
-if (!mountLogo(marke, $('logga'), '/img/logo-vit-stor.png', { still: calm.matches })) marke.classList.add('is-plain');
+// Bildens adress läses ur sidan, så att den stämmer även när sidan ligger i en undermapp.
+if (!mountLogo(marke, $('logga'), marke.querySelector('.mark__still').src, { still: calm.matches })) marke.classList.add('is-plain');
 
 /* ---------- Meny ---------- */
 const nav = $('nav');

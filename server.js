@@ -5,7 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { openDb } from './db.js';
-import { availableSlots, createBooking, confirmBooking, cancelPending, getBooking, fmt, todayStr } from './booking.js';
+import { availableSlots, createBooking, confirmBooking, cancelPending, getBooking, fmt, todayStr, amountDue, SWISH_HOLD_MIN } from './booking.js';
 import { paymentsEnabled, createCheckoutSession, retrieveSession, verifyWebhook } from './stripe.js';
 import { listGallery, saveGallery, addToGallery, removeFromGallery, MAX_FILM } from './gallery.js';
 import { cleanSwishNumber, swishPayment } from './swish.js';
@@ -23,8 +23,10 @@ const db = openDb();
 
 const setting = (key) => db.prepare('SELECT value FROM settings WHERE key=?').get(key)?.value ?? '';
 const saveSetting = (key, value) => db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(key, String(value));
-// Hur kunden betalar: kort (Stripe, när nycklarna är satta), annars Swish till salongens nummer om det är inlagt, annars i salongen.
-const payMode = () => (paymentsEnabled() ? 'kort' : cleanSwishNumber(setting('swish_number')) ? 'swish' : 'salong');
+// Ingen tid bokas utan betalning. Kort (Stripe) när nycklarna är satta, annars Swish till salongens nummer om det är inlagt.
+// Finns ingetdera är bokningen på nätet stängd. ALLOW_UNPAID=1 släpper igenom obetalda bokningar, bara för provkörning.
+const payMode = () => (paymentsEnabled() ? 'kort' : cleanSwishNumber(setting('swish_number')) ? 'swish' : process.env.ALLOW_UNPAID ? 'salong' : 'stangd');
+const deposit = () => Math.max(0, Number.parseInt(setting('deposit_sek'), 10) || 0);
 
 // Enkel spärr mot att någon fyller kalendern: högst sex bokningsförsök per adress på tio minuter.
 const attempts = new Map();
@@ -77,7 +79,7 @@ function readRaw(req) {
   });
 }
 
-const view = (b) => ({ id: b.id, status: b.status, payment: b.payment, paid: !!b.paid, date: b.date, service: b.service, barber: b.barber, price_sek: b.price_sek, start: fmt(b.start_min), end: fmt(b.end_min) });
+const view = (b) => ({ id: b.id, status: b.status, payment: b.payment, paid: !!b.paid, due: b.due_sek ?? b.price_sek, rest: b.price_sek - (b.due_sek ?? b.price_sek), date: b.date, service: b.service, barber: b.barber, price_sek: b.price_sek, start: fmt(b.start_min), end: fmt(b.end_min) });
 
 function isAdmin(req) {
   const h = req.headers.authorization || '';
@@ -110,6 +112,7 @@ async function api(req, res, url) {
       now: { weekday: (now.getDay() + 6) % 7, min: now.getHours() * 60 + now.getMinutes() },
       payOnline: paymentsEnabled(),
       pay: payMode(),
+      deposit_sek: deposit(),
     });
   }
   if (route === 'GET /api/slots') {
@@ -121,19 +124,22 @@ async function api(req, res, url) {
     if (tooMany(req)) return send(res, 429, { error: 'För många bokningar på kort tid. Vänta en stund eller ring 076 266 75 50.' });
     const b = await readJson(req);
     const pay = payMode();
+    if (pay === 'stangd') return send(res, 503, { error: 'Bokningen på nätet är inte öppen än. Ring 076 266 75 50 så bokar vi din tid.' });
     const booking = createBooking(db, {
       date: b.date, serviceId: int(b.serviceId), barberId: b.barberId ? int(b.barberId) : null,
-      startMin: int(b.startMin), name: b.name, phone: b.phone, email: b.email, pending: pay === 'kort', payment: pay,
+      startMin: int(b.startMin), name: b.name, phone: b.phone, email: b.email,
+      pending: pay !== 'salong', payment: pay, depositSek: deposit(), holdMin: pay === 'swish' ? SWISH_HOLD_MIN : undefined,
     });
     if (pay === 'salong') return send(res, 201, view(booking));
     if (pay === 'swish') {
-      // Tiden är bokad direkt. Salongen ser betalningen i sin Swish och bockar av den i admin.
-      return send(res, 201, { ...view(booking), swish: swishPayment(cleanSwishNumber(setting('swish_number')), booking.price_sek, `Bokning ${booking.id}`) });
+      // Tiden hålls medan kunden swishar. Den är bokad först när salongen har sett betalningen och prickat av den.
+      return send(res, 201, { ...view(booking), hold_min: SWISH_HOLD_MIN, swish: swishPayment(cleanSwishNumber(setting('swish_number')), booking.due_sek, `Bokning ${booking.id}`) });
     }
     try {
       const session = await createCheckoutSession({
-        bookingId: booking.id, token: booking.token, serviceName: `${booking.service}, ${booking.date} ${fmt(booking.start_min)}`,
-        priceSek: booking.price_sek, email: booking.email,
+        bookingId: booking.id, token: booking.token,
+        serviceName: `${booking.due_sek < booking.price_sek ? 'Deposition, ' : ''}${booking.service}, ${booking.date} ${fmt(booking.start_min)}`,
+        priceSek: booking.due_sek, email: booking.email,
       });
       db.prepare('UPDATE bookings SET stripe_session=? WHERE id=?').run(session.id, booking.id);
       return send(res, 201, { ...view(booking), checkout_url: session.url });
@@ -181,10 +187,10 @@ async function api(req, res, url) {
     if (route === 'GET /api/admin/bookings') {
       const from = q.get('from') || todayStr();
       const rows = db.prepare(`
-        SELECT b.id, b.date, b.start_min, b.end_min, b.name, b.phone, b.email, b.status, b.payment, b.paid,
+        SELECT b.id, b.date, b.start_min, b.end_min, b.name, b.phone, b.email, b.status, b.payment, b.paid, b.due_sek, b.expires_at,
                s.name AS service, s.price_sek, br.name AS barber
         FROM bookings b JOIN services s ON s.id=b.service_id JOIN barbers br ON br.id=b.barber_id
-        WHERE b.date >= ? AND b.status <> 'pending' ORDER BY b.date, b.start_min`).all(from);
+        WHERE b.date >= ? AND (b.status <> 'pending' OR (b.payment = 'swish' AND b.expires_at > ?)) ORDER BY b.date, b.start_min`).all(from, Date.now());
       return send(res, 200, rows.map((r) => ({ ...r, start: fmt(r.start_min), end: fmt(r.end_min) })));
     }
     let m;
@@ -193,6 +199,10 @@ async function api(req, res, url) {
       return send(res, 200, { ok: true });
     }
     if ((m = url.pathname.match(/^\/api\/admin\/bookings\/(\d+)\/paid$/)) && req.method === 'POST') {
+      // Salongen har sett Swish-betalningen: nu är tiden bokad på riktigt.
+      const result = confirmBooking(db, Number(m[1]));
+      if (result === 'conflict') return send(res, 409, { error: 'Tiden hann släppas och tas av någon annan. Ring kunden och boka en ny tid, eller swisha tillbaka.' });
+      if (result === 'missing') return send(res, 404, { error: 'Bokningen finns inte.' });
       db.prepare('UPDATE bookings SET paid=1 WHERE id=?').run(Number(m[1]));
       return send(res, 200, { ok: true });
     }
@@ -201,15 +211,17 @@ async function api(req, res, url) {
       const raw = String(b.swish_number ?? '').trim();
       const number = raw ? cleanSwishNumber(raw) : '';
       if (number === null) return send(res, 400, { error: 'Skriv ett Swish-nummer: ett mobilnummer (07x) eller ett Swish Företag-nummer som börjar på 123.' });
-      saveSetting('swish_number', number);
-      return send(res, 200, { ok: true, swish_number: number, pay: payMode() });
+      const dep = b.deposit_sek === undefined ? deposit() : int(b.deposit_sek === '' ? 0 : b.deposit_sek);
+      if (!(dep >= 0 && dep <= 100000)) return send(res, 400, { error: 'Depositionen ska vara ett belopp i hela kronor, eller 0 för hela priset.' });
+      saveSetting('swish_number', number); saveSetting('deposit_sek', dep);
+      return send(res, 200, { ok: true, swish_number: number, deposit_sek: dep, pay: payMode() });
     }
     if (route === 'GET /api/admin/config') {
       return send(res, 200, {
         services: db.prepare('SELECT * FROM services ORDER BY id').all(),
         barbers: db.prepare('SELECT * FROM barbers ORDER BY id').all(),
         hours: db.prepare('SELECT * FROM hours ORDER BY weekday').all(),
-        swish_number: setting('swish_number'), pay: payMode(), stripe: paymentsEnabled(),
+        swish_number: setting('swish_number'), deposit_sek: deposit(), pay: payMode(), stripe: paymentsEnabled(),
       });
     }
     if (route === 'POST /api/admin/services') {

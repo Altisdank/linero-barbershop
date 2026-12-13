@@ -26,7 +26,8 @@ Läs `design.md` innan du ändrar utseendet.
 - Logga-filmen (`public/media/linero-logga.mp4`) får inte kodas om eller ändras.
 - Bakgrundsbilden och det mörka temat slås på med `data-bakgrund="vaggen"` på `<html>`.
 - Inga färger utanför `tokens.css`. Inga inline-stilar: sidan har en strikt Content-Security-Policy.
-- Kunder kan inte avboka själva. Betalning: kort via Stripe när nycklarna är satta, annars Swish till salongens nummer om det är inlagt i admin, annars i salongen. Swish-betalningar prickas av för hand i admin.
+- Ingen tid får bokas utan betalning: det är ägarens uttryckliga krav. Kunden betalar hela priset eller en deposition (sätts i admin). Kort via Stripe när nycklarna är satta, annars Swish till salongens nummer med en tid som hålls i 30 minuter tills salongen prickar av betalningen, annars är bokningen på nätet stängd. Bygg aldrig in ett läge där en tid blir bokad utan betalning.
+- Kunder kan inte avboka själva.
 - Det som har attributet `hidden` ska vara gömt: regeln `[hidden]` överst i stilfilerna får inte tas bort.
 - Lägg aldrig nycklar eller lösenord i repot.
 - Commit och push bara när ägaren ber om det.

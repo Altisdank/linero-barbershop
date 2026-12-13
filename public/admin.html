@@ -29,10 +29,11 @@
       <p class="help" id="pay-now"></p>
       <div class="row">
         <label>Salongens Swish-nummer <input type="text" id="swish-number" inputmode="numeric" autocomplete="off" placeholder="123 456 78 90"></label>
+        <label>Deposition i kronor (0 = hela priset betalas vid bokningen) <input type="number" id="deposit" min="0" max="100000" step="10" value="0"></label>
         <button class="btn" id="swish-save" type="button">Spara</button>
         <span class="saved" id="swish-note" role="status"></span>
       </div>
-      <p class="help">Med ett nummer här får kunden betala med Swish direkt efter bokningen, med numret, beloppet och meddelandet ”Bokning” och bokningens nummer ifyllda. Pengarna går rakt till er Swish. Hemsidan kan inte se om pengarna har kommit, så titta i er Swish och tryck Markera betald på bokningen, eller Avboka om inget kommer. Tomt fält betyder att kunden betalar i salongen.</p>
+      <p class="help">Ingen tid går att boka utan betalning. Med Stripe inkopplat betalar kunden med kort, Klarna eller Swish, och bokningen blir klar av sig själv när pengarna har kommit. Utan Stripe men med ett Swish-nummer här swishar kunden till er: tiden hålls då i 30 minuter och blir bokad först när ni har sett betalningen i er Swish och tryckt Markera betald. Trycker ni inte i tid släpps tiden. Utan både Stripe och Swish-nummer är bokningen på nätet stängd.</p>
     </section>
     <section>
       <h2>Bilder och klipp på klippningar</h2>

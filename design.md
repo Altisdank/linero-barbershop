@@ -43,7 +43,7 @@ Den man har bläddrat till står i mitten och är störst, de andra är mindre o
 Ägaren vill att musiken är igång från början men låg, med en volymkontroll på loggan. Volymen börjar på 30 %, och reglaget höjer. Webbläsare släpper inte fram ljud förrän besökaren har rört sidan, så ljudet kommer vid första tryck eller klick var som helst, eller direkt där webbläsaren tillåter det. Valet (av, på, volym) sparas till nästa besök.
 
 ## Betalning (2026-12-13)
-Tre lägen, se README: i salongen, Swish till salongens nummer (QR-kod och en knapp som öppnar Swish, avprickning för hand i admin), eller kort via Stripe. Swish-formaten (QR-kodens text och `swish://`-länken) är hämtade ur öppen källkod (paketen swish-qr och swish_qr) och inte provade mot Swish-appen: prova med en riktig telefon innan sidan går skarpt.
+Ägarens krav: ingen tid ska gå att boka utan att kunden betalar hela priset eller en deposition, så att ingen kan boka upp kalendern och utebli. Se README för lägena (Stripe, Swish till numret med avprickning inom 30 minuter, annars stängt). Swish-formaten (QR-kodens text och `swish://`-länken) är hämtade ur öppen källkod (paketen swish-qr och swish_qr) och inte provade mot Swish-appen: prova med en riktig telefon innan sidan går skarpt.
 
 ## Skaparraden
 "Skapad av AltisDank" står alltid i sidfoten, liten och dämpad. Den står i sidan, och `site.js` sätter tillbaka den om den tas bort eller göms. Den ska inte tas bort.

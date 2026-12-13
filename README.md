@@ -7,18 +7,18 @@ Hemsida med bokning och betalning vid bokning. Kräver Node 22.13 eller senare. 
 
 Öppna http://localhost:3000. Admin finns på /admin (användare `admin`).
 
-## Betalning: tre lägen
-Sidan väljer själv läge efter vad som är inställt.
+## Betalning: ingen tid bokas utan betalning
+Kunden betalar hela priset eller en deposition när hen bokar. Depositionen sätts i admin under Betalning (0 = hela priset). Resten betalas i salongen.
 
-1. **I salongen** (från början). Kunden bokar och betalar på plats.
-2. **Swish till salongens nummer.** Skriv numret under Betalning i admin. Efter bokningen får kunden numret, beloppet och meddelandet "Bokning" och bokningens nummer, en knapp som öppnar Swish med allt ifyllt (mobil) och en QR-kod (dator). Pengarna går rakt till salongens Swish. Hemsidan kan inte se om pengarna har kommit: salongen tittar i sin Swish och trycker Markera betald på bokningen, eller Avboka om inget kommer.
-3. **Kort, Klarna och Swish via Stripe**, med automatisk avprickning. Sätt nycklarna nedan, så går Stripe före Swish-numret. Tiden hålls i 35 minuter medan kunden betalar. Obetalda och avbrutna bokningar släpper tiden. Återbetalning görs i Stripes dashboard.
+1. **Kort, Klarna och Swish via Stripe.** Bokningen blir klar av sig själv när pengarna har kommit. Tiden hålls i 35 minuter medan kunden betalar, och släpps om betalningen inte blir av. Sätt nycklarna:
 
         STRIPE_SECRET_KEY=sk_live_...  STRIPE_WEBHOOK_SECRET=whsec_...  BASE_URL=https://www.linerobarbershop.se
 
-   Skapa ett Stripe-konto, slå på Klarna och Swish under Settings, Payment methods, och skapa en webhook mot `BASE_URL/api/stripe/webhook` med händelserna `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded` och `checkout.session.async_payment_failed`.
+   Skapa ett Stripe-konto, slå på Klarna och Swish under Settings, Payment methods, och skapa en webhook mot `BASE_URL/api/stripe/webhook` med händelserna `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded` och `checkout.session.async_payment_failed`. Återbetalning görs i Stripes dashboard.
+2. **Swish till salongens nummer**, när Stripe inte är inkopplat. Skriv numret under Betalning i admin. Kunden får numret, beloppet och meddelandet "Bokning" och bokningens nummer, en knapp som öppnar Swish med allt ifyllt (mobil) och en QR-kod (dator). Tiden hålls i 30 minuter och blir bokad först när salongen har sett betalningen i sin Swish och tryckt Markera betald i admin. Annars släpps tiden.
+3. **Varken Stripe eller Swish-nummer:** bokningen på nätet är stängd och sidan hänvisar till telefon.
 
-Automatisk avprickning av Swish utan Stripe kräver Swish Handel: ett avtal med salongens bank och ett certifikat. Det är inte inbyggt.
+`ALLOW_UNPAID=1` släpper igenom bokningar utan betalning. Det är bara till för provkörning.
 
 ## Lägga upp sidan på riktigt
 Bokningen behöver en server som kör Node och en mapp som finns kvar mellan omstarter. GitHub Pages räcker inte: där går bara förhandsversionen, som inte sparar något.

@@ -50,6 +50,7 @@ export function openDb(file = defaultDbFile()) {
   if (!cols.includes('stripe_session')) db.exec('ALTER TABLE bookings ADD COLUMN stripe_session TEXT');
   if (!cols.includes('payment')) db.exec("ALTER TABLE bookings ADD COLUMN payment TEXT NOT NULL DEFAULT 'salong'");   // salong, swish eller kort
   if (!cols.includes('paid')) db.exec('ALTER TABLE bookings ADD COLUMN paid INTEGER NOT NULL DEFAULT 0');
+  if (!cols.includes('due_sek')) db.exec('ALTER TABLE bookings ADD COLUMN due_sek INTEGER');   // det som betalas vid bokningen: hela priset eller depositionen
 
   const scols = db.prepare('PRAGMA table_info(services)').all().map((c) => c.name);
   if (!scols.includes('note')) db.exec("ALTER TABLE services ADD COLUMN note TEXT NOT NULL DEFAULT ''");

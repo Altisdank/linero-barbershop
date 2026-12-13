@@ -31,7 +31,7 @@ fs.writeFileSync(path.join(out, 'demo-info.json'), JSON.stringify({
   services: db.prepare('SELECT id, name, duration_min, price_sek, note, weekdays_only, from_min, to_min FROM services WHERE active=1 ORDER BY id').all(),
   barbers: [],
   hours: db.prepare('SELECT weekday, open_min, close_min, closed FROM hours ORDER BY weekday').all(),
-  payOnline: false,
+  payOnline: true, pay: 'kort', deposit_sek: 0,
 }));
 
 // Demoläget: svarar på sidans API-anrop i webbläsaren.
@@ -70,7 +70,7 @@ fs.writeFileSync(path.join(out, 'js', 'demo.js'), `// Förhandsversion utan serv
     if (u.pathname === '/api/bookings') {
       const b = JSON.parse(opts.body);
       const sv = data.services.find((s) => s.id === b.serviceId);
-      return json({ id: 0, status: 'confirmed', date: b.date, service: sv.name, barber: '', price_sek: sv.price_sek, start: fmt(b.startMin), end: fmt(b.startMin + sv.duration_min) }, 201);
+      return json({ id: 0, demo: true, status: 'confirmed', date: b.date, service: sv.name, barber: '', price_sek: sv.price_sek, due: sv.price_sek, rest: 0, start: fmt(b.startMin), end: fmt(b.startMin + sv.duration_min) }, 201);
     }
     return json({ error: 'Finns inte i förhandsversionen' }, 404);
   };

@@ -4,6 +4,9 @@ export const SLOT_STEP = 15;       // minuter mellan möjliga starttider
 export const MIN_LEAD_MIN = 30;    // tidigast bokning från nu
 export const MAX_DAYS_AHEAD = 60;
 export const MAX_PER_PHONE = 3;     // kommande tider per telefonnummer
+// Det som betalas vid bokningen: depositionen om en är satt, annars hela priset.
+export const amountDue = (priceSek, depositSek) => (depositSek > 0 ? Math.min(depositSek, priceSek) : priceSek);
+export const SWISH_HOLD_MIN = 30;   // så länge hålls en tid som väntar på att salongen ser Swish-betalningen
 export const HOLD_MIN = 35;         // hur länge en obetald bokning håller tiden (> Stripes 31 min)
 
 export const pad = (n) => String(n).padStart(2, '0');
@@ -64,7 +67,7 @@ export function availableSlots(db, { date, serviceId, barberId = null, now = new
 }
 
 /** Skapar bokning atomärt. Kastar Error med .code = 'TAKEN' | 'INVALID'. */
-export function createBooking(db, { date, serviceId, barberId = null, startMin, name, phone, email, pending = false, payment = 'salong' }, now = new Date()) {
+export function createBooking(db, { date, serviceId, barberId = null, startMin, name, phone, email, pending = false, payment = 'salong', holdMin = HOLD_MIN, depositSek = 0 }, now = new Date()) {
   const fail = (code, msg) => Object.assign(new Error(msg), { code });
   name = String(name || '').trim();
   phone = String(phone || '').trim();
@@ -88,12 +91,12 @@ export function createBooking(db, { date, serviceId, barberId = null, startMin, 
     const service = db.prepare('SELECT * FROM services WHERE id=?').get(serviceId);
     const token = crypto.randomBytes(16).toString('hex');
     const r = db.prepare(
-      'INSERT INTO bookings (service_id, barber_id, date, start_min, end_min, name, phone, email, status, expires_at, token, payment) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)'
+      'INSERT INTO bookings (service_id, barber_id, date, start_min, end_min, name, phone, email, status, expires_at, token, payment, due_sek) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)'
     ).run(serviceId, chosen, date, startMin, startMin + service.duration_min, name, phone, email || null,
-      pending ? 'pending' : 'confirmed', pending ? now.getTime() + HOLD_MIN * 60000 : null, token, payment);
+      pending ? 'pending' : 'confirmed', pending ? now.getTime() + holdMin * 60000 : null, token, payment, amountDue(service.price_sek, depositSek));
     db.exec('COMMIT');
     return db.prepare(`
-      SELECT b.id, b.token, b.status, b.payment, b.paid, b.date, b.start_min, b.end_min, b.name, b.email, s.name AS service, s.id AS service_id, s.price_sek, br.name AS barber
+      SELECT b.id, b.token, b.status, b.payment, b.paid, b.due_sek, b.expires_at, b.date, b.start_min, b.end_min, b.name, b.email, s.name AS service, s.id AS service_id, s.price_sek, br.name AS barber
       FROM bookings b JOIN services s ON s.id=b.service_id JOIN barbers br ON br.id=b.barber_id
       WHERE b.id=?`).get(Number(r.lastInsertRowid));
   } catch (e) {
@@ -104,7 +107,7 @@ export function createBooking(db, { date, serviceId, barberId = null, startMin, 
 
 export function getBooking(db, id) {
   return db.prepare(`
-    SELECT b.id, b.token, b.status, b.payment, b.paid, b.date, b.start_min, b.end_min, b.name, b.email, b.stripe_session,
+    SELECT b.id, b.token, b.status, b.payment, b.paid, b.due_sek, b.expires_at, b.date, b.start_min, b.end_min, b.name, b.email, b.stripe_session,
            s.name AS service, s.price_sek, br.name AS barber
     FROM bookings b JOIN services s ON s.id=b.service_id JOIN barbers br ON br.id=b.barber_id WHERE b.id=?`).get(id);
 }

@@ -106,3 +106,26 @@ console.log('Alla tester gick igenom');
   assert.equal(createBooking(db3, { date, serviceId: 1, startMin: 780, phone: '070 999 99 99', ...who }).status, 'confirmed', 'ett annat nummer går bra');
   console.log('Spärrtester gick igenom');
 }
+
+// Deposition, och en tid som väntar på Swish
+{
+  const { amountDue, confirmBooking, SWISH_HOLD_MIN } = await import('./booking.js');
+  assert.equal(amountDue(200, 0), 200, 'ingen deposition: hela priset');
+  assert.equal(amountDue(200, 100), 100);
+  assert.equal(amountDue(160, 500), 160, 'depositionen blir aldrig högre än priset');
+  const db4 = openDb(':memory:');
+  const day = new Date(); day.setDate(day.getDate() + 3);
+  const date = todayStr(day), now = new Date();
+  const wait = createBooking(db4, { date, serviceId: 1, barberId: 1, startMin: 600, name: 'Vera Väntar', phone: '0705555555', pending: true, payment: 'swish', holdMin: SWISH_HOLD_MIN, depositSek: 100 }, now);
+  assert.equal(wait.status, 'pending'); assert.equal(wait.due_sek, 100);
+  assert.ok(!availableSlots(db4, { date, serviceId: 1, barberId: 1, now }).some((s) => s.start_min === 600), 'tiden hålls medan kunden swishar');
+  const later = new Date(now.getTime() + (SWISH_HOLD_MIN + 1) * 60000);
+  assert.ok(availableSlots(db4, { date, serviceId: 1, barberId: 1, now: later }).some((s) => s.start_min === 600), 'obetald tid släpps efter 30 minuter');
+  assert.equal(confirmBooking(db4, wait.id), 'confirmed');
+  assert.deepEqual({ ...db4.prepare('SELECT status, paid FROM bookings WHERE id=?').get(wait.id) }, { status: 'confirmed', paid: 1 });
+  // släppt tid som någon annan hann ta: salongen får veta det i stället för en dubbelbokning
+  const lost = createBooking(db4, { date, serviceId: 1, barberId: 1, startMin: 720, name: 'Sena Sara', phone: '0706666666', pending: true, payment: 'swish', holdMin: SWISH_HOLD_MIN }, now);
+  createBooking(db4, { date, serviceId: 1, barberId: 1, startMin: 720, name: 'Snabba Sven', phone: '0707777777' }, later);
+  assert.equal(confirmBooking(db4, lost.id), 'conflict');
+  console.log('Depositionstester gick igenom');
+}

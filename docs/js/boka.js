@@ -30,17 +30,26 @@ export function startBooking(info) {
   const submit = $('boka-knapp');
   const book = $('book');
 
-  // Tre sätt att betala: kort (Stripe), Swish till salongens nummer, eller i salongen.
+  // Ingen tid bokas utan betalning: kort (Stripe) eller Swish till salongens nummer. Hela priset eller en deposition.
   const pay = info.pay || (info.payOnline ? 'kort' : 'salong');
+  const deposit = info.deposit_sek || 0;
+  const dueFor = (s) => (deposit > 0 ? Math.min(deposit, s.price_sek) : s.price_sek);
+  const how = deposit > 0 ? `en deposition på ${deposit} kr när du bokar och resten i salongen` : 'när du bokar';
+  if (pay === 'stangd') {
+    $('boka-intro').textContent = 'Bokningen på nätet öppnar snart. Ring 076 266 75 50 så bokar vi din tid.';
+    book.hidden = true;
+    return;
+  }
   if (pay === 'kort') {
-    $('boka-intro').textContent = 'Välj behandling, dag och tid. Du betalar när du bokar, med kort, Klarna eller Swish.';
+    $('boka-intro').textContent = `Välj behandling, dag och tid. Du betalar ${how}, med kort, Klarna eller Swish.`;
     $('betalrad').textContent = 'Tiden hålls åt dig medan du betalar och är bokad när betalningen har gått igenom.';
     submit.textContent = 'Gå till betalningen';
   } else if (pay === 'swish') {
-    $('boka-intro').textContent = 'Välj behandling, dag och tid. Du betalar med Swish när du har bokat.';
-    $('betalrad').textContent = 'Du får Swish-uppgifterna direkt när du har bokat.';
+    $('boka-intro').textContent = `Välj behandling, dag och tid. Du betalar ${how}, med Swish.`;
+    $('betalrad').textContent = 'Du får Swish-uppgifterna direkt. Tiden är bokad när salongen har sett betalningen.';
     submit.textContent = 'Boka och betala med Swish';
   }
+  if (deposit > 0 && pay !== 'salong') $('betalrad').textContent += ' Depositionen dras av från priset och betalas inte tillbaka om du uteblir.';
 
   /* ----- Behandling ----- */
   const box = $('val-behandling');
@@ -150,6 +159,9 @@ export function startBooking(info) {
   function summary() {
     $('sum-behandling').textContent = state.service ? state.service.name : 'Inte vald';
     $('sum-pris').textContent = `${state.service ? state.service.price_sek : 0} kr`;
+    const split = state.service && pay !== 'salong' && dueFor(state.service) < state.service.price_sek;
+    $('sum-nu-rad').hidden = !split;
+    if (split) $('sum-nu').textContent = `${dueFor(state.service)} kr`;
     $('sum-tid').textContent = state.slot ? `${longDate(state.date, info.today)} kl. ${state.slot.label.replace(':', '.')}` : 'Inte vald';
     submit.disabled = !(state.service && state.slot);
   }
@@ -197,9 +209,13 @@ export function startBooking(info) {
     book.classList.add('is-done');
     $('klar-rubrik').textContent = title;
     const when = `${r.service} ${longDate(r.date, info.today)} kl. ${r.start.replace(':', '.')}-${r.end.replace(':', '.')} på Vikingavägen 17E.`;
-    if (r.swish) {
-      $('klar-rubrik').textContent = 'Tiden är bokad. Betala med Swish';
-      $('klar-text').textContent = `${when} Swisha ${r.swish.amount} kr till salongen nu, så är allt klart.`;
+    const rest = r.rest > 0 ? ` Resten, ${r.rest} kr, betalar du i salongen.` : '';
+    if (r.demo) {
+      $('klar-rubrik').textContent = 'Förhandsversion';
+      $('klar-text').textContent = `${when} På den riktiga sidan går du nu vidare och betalar. Här sparas ingenting.`;
+    } else if (r.swish) {
+      $('klar-rubrik').textContent = 'Betala med Swish så är tiden din';
+      $('klar-text').textContent = `${when} Tiden hålls åt dig i ${r.hold_min} minuter. Swisha ${r.swish.amount} kr nu. Bokningen är klar när salongen har sett betalningen.${rest}`;
       $('swish-nummer').textContent = r.swish.pretty;
       $('swish-belopp').textContent = `${r.swish.amount} kr`;
       $('swish-meddelande').textContent = r.swish.message;
@@ -207,7 +223,7 @@ export function startBooking(info) {
       drawQr($('swish-qr'), r.swish.qr);
       $('swish').hidden = false;
     } else {
-      $('klar-text').textContent = `${when} ` + (paid ? `Betalt: ${r.price_sek} kr.` : `Du betalar ${r.price_sek} kr i salongen.`);
+      $('klar-text').textContent = `${when} ` + (paid ? `Betalt: ${r.due ?? r.price_sek} kr.${rest}` : `Du betalar ${r.price_sek} kr i salongen.`);
     }
     $('klar').hidden = false;
     $('klar').focus();

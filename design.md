@@ -25,9 +25,8 @@ Folk på Linero och i Lund ska se pris och öppettider direkt och kunna boka en 
 Svart och vitt från salongen, rött och blått från stolpen, mossgrönt och lyktgult från väggmålningen. Rött används bara för huvudknappen och sprejstrecket.
 
 ## Typsnitt (alla fria, OFL, filerna ligger i `public/fonts`)
-- Grenze Gotisch: stora rubriker, priser och "Vikingavägen" i sidfoten. Gotisk Chicano-skrift ur Stencil-repot. (Först var rubrikerna i Besley. Byt tillbaka med `--rubrik` i `tokens.css`.)
-- Familjen Grotesk: text. Svenskt typsnitt.
-- Mr Dafoe: klottret och rubriken om väggmålningen. Penselskrift i Chicano-stil, hämtad ur Stencil-repot.
+- Mr Dafoe: stora rubriker, klottret på väggen och "Vikingavägen" i sidfoten. Ren penselskrift i Chicano-stil ur Stencil-repot. (Besley och Grenze Gotisch provades först. Ägaren valde bort den gotiska helt: använd aldrig gotisk skrift här.)
+- Familjen Grotesk: text, små rubriker och priser. Svenskt typsnitt.
 
 ## Upplägg
 1. Första skärmen: rubrik, pris och öppettider, Boka tid och Ring, scenen med stolpen.
@@ -37,7 +36,7 @@ Svart och vitt från salongen, rött och blått från stolpen, mossgrönt och ly
 5. Väggmålningen: hela väggen på bild och närbilder på film.
 6. Boka tid: behandling, dag, tid, uppgifter.
 7. Frågor och svar: alltid utfällda.
-8. Sidfot: "Vikingavägen" i gotisk skrift med ett sprejstreck.
+8. Sidfot: "Vikingavägen" i stor penselskrift med ett sprejstreck.
 
 ## Avsteg från designsamlingens regler, och varför
 - taste-skill säger att en "plats" (kafé, butik, salong) inte ska ha mörk första skärm, WebGL eller rörelse kopplad till scroll. Ägaren bad uttryckligen om rörliga delar, en renderad sak och graffiti, så det vinner.

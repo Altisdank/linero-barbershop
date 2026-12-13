@@ -10,9 +10,9 @@ fieldset { border: 0; min-width: 0; }
 button, input { font: inherit; color: inherit; }
 a { color: inherit; }
 
-h1, h2, h3, legend { font-family: var(--rubrik); font-weight: 800; text-wrap: balance; }
-h1 { font-size: clamp(3.25rem, 1.2rem + 7vw, 7.5rem); line-height: 0.95; }
-h2 { font-size: clamp(2.75rem, 1.7rem + 3.4vw, 4.75rem); line-height: 1; }
+h1, h2 { font-family: var(--rubrik); font-weight: 400; text-wrap: balance; }
+h1 { font-size: clamp(3.5rem, 1.4rem + 7.2vw, 8rem); line-height: 1.02; }
+h2 { font-size: clamp(3rem, 1.9rem + 3.6vw, 5.25rem); line-height: 1.05; }
 h3, legend { font: 700 1.375rem/1.2 var(--text); }
 
 .wrap { width: min(100% - 2 * var(--edge), var(--wide)); margin-inline: auto; }
@@ -65,7 +65,7 @@ h3, legend { font: 700 1.375rem/1.2 var(--text); }
 .hero.no-gl canvas { display: none; }
 .hero__text { position: relative; padding-top: var(--nav); pointer-events: none; }
 .hero__text > * { max-width: 36rem; pointer-events: auto; }
-.hero h1 { max-width: 7.2em; }
+.hero h1 { max-width: 6.6em; }
 .hero__lead { text-wrap: pretty; margin-top: 1.75rem; font-size: clamp(1.125rem, 1rem + .55vw, 1.4375rem); line-height: 1.45; color: var(--text-pa-svart); }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2.25rem; }
 .status { margin-top: 1.5rem; font-size: 1rem; color: var(--gra-ljus); }
@@ -105,7 +105,7 @@ h3, legend { font: 700 1.375rem/1.2 var(--text); }
 .price a:active { transform: translateY(0); }
 .price h3 { font-size: clamp(1.375rem, 1.1rem + .7vw, 1.75rem); }
 .price__what p { color: var(--gra); font-size: 1.0625rem; margin-top: .15rem; }
-.price__sum { font: 800 clamp(1.625rem, 1.2rem + 1.5vw, 2.5rem)/1 var(--rubrik); white-space: nowrap; transition: color .15s; }
+.price__sum { font: 700 clamp(1.5rem, 1.15rem + 1.2vw, 2.125rem)/1 var(--text); white-space: nowrap; transition: color .15s; }
 .price a:hover .price__sum { color: var(--rod); }
 
 /* ---------- Klippningar ---------- */
@@ -130,7 +130,7 @@ h3, legend { font: 700 1.375rem/1.2 var(--text); }
 .facts > div:last-child { border-bottom: 1px solid var(--linje); }
 .facts dt { color: var(--gra); font-size: 1.0625rem; padding-top: .2rem; }
 .facts dd { font-size: 1.25rem; line-height: 1.5; }
-.facts .hours { font: 800 clamp(1.75rem, 1.3rem + 1.7vw, 2.75rem)/1.1 var(--rubrik); }
+.facts .hours { font: 700 clamp(1.625rem, 1.25rem + 1.3vw, 2.25rem)/1.15 var(--text); }
 .hours__row { display: flex; flex-wrap: wrap; gap: 0 .45em; }
 
 /* ---------- Väggmålningen ---------- */
@@ -159,7 +159,7 @@ h3, legend { font: 700 1.375rem/1.2 var(--text); }
 .choice b { font-weight: 600; font-size: 1.1875rem; }
 .choice small { display: block; font-size: 1rem; color: var(--gra); }
 .choice:has(input:checked) small { color: var(--gra-ljus); }
-.choice span:last-child { font: 700 1.5rem/1 var(--rubrik); white-space: nowrap; }
+.choice span:last-child { font: 700 1.25rem/1 var(--text); white-space: nowrap; }
 
 .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
 .chip, .time, .day { border: 1.5px solid var(--linje); border-radius: var(--r); background: var(--vit); color: var(--svart); cursor: pointer; transition: border-color .15s, background-color .15s, color .15s, transform .15s var(--ut); }
@@ -171,7 +171,7 @@ h3, legend { font: 700 1.375rem/1.2 var(--text); }
 .days { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .6rem; scrollbar-width: thin; }
 .day { flex: 0 0 4.4rem; display: grid; justify-items: center; gap: .1rem; padding: .6rem 0 .65rem; }
 .day span { font-size: 1rem; line-height: 1.3; color: var(--gra); }
-.day b { font: 700 1.5rem/1.1 var(--rubrik); }
+.day b { font: 700 1.375rem/1.1 var(--text); }
 .day[aria-pressed="true"] span { color: var(--gra-ljus); }
 .day[disabled] { opacity: .35; cursor: not-allowed; }
 
@@ -180,7 +180,7 @@ h3, legend { font: 700 1.375rem/1.2 var(--text); }
 .time { min-height: 3rem; font-weight: 500; }
 
 .book__card, .book__done { background: var(--papper); color: var(--svart); padding: clamp(1.5rem, 3vw, 2.25rem); }
-.book__card h3, .book__done h3 { font: 800 2rem/1.1 var(--rubrik); margin-bottom: 1rem; }
+.book__card h3, .book__done h3 { font: 400 2.25rem/1.1 var(--rubrik); margin-bottom: 1rem; }
 .summary { margin-bottom: 1.5rem; }
 .summary > div { display: flex; justify-content: space-between; gap: 1rem; padding-block: .6rem; border-top: 1px solid var(--linje); }
 .summary > div:last-child { border-bottom: 1px solid var(--linje); }
@@ -206,9 +206,9 @@ h3, legend { font: 700 1.375rem/1.2 var(--text); }
 .faq > div { border-top: 1px solid var(--linje); padding-top: 1.25rem; }
 .faq h3 { margin-bottom: .6rem; font-size: 1.25rem; }
 
-/* ---------- Sidfot: adressen i gotisk Chicano-skrift ---------- */
+/* ---------- Sidfot: vägens namn i stor skrift ---------- */
 .foot { background: var(--svart); color: var(--vit); padding-block: clamp(4rem, 10svh, 7rem) clamp(2rem, 5svh, 3rem); }
-.foot__address { font: 800 1rem/1 var(--gotisk); font-size: calc(min(100vw - 2 * var(--edge), var(--wide)) / var(--adress-kvot)); white-space: nowrap; }
+.foot__address { font: 400 1rem/1.1 var(--rubrik); font-size: calc(min(100vw - 2 * var(--edge), var(--wide)) / var(--adress-kvot)); white-space: nowrap; }
 .foot__spray { width: 100%; height: auto; margin-top: .6rem; overflow: visible; }
 .foot__spray path { fill: none; stroke: var(--rod); stroke-width: 9; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
 @media (prefers-reduced-motion: no-preference) {
@@ -228,7 +228,7 @@ h3, legend { font: 700 1.375rem/1.2 var(--text); }
   .nav { gap: .75rem; }
   .nav__links { position: fixed; inset: 0; z-index: -1; flex-direction: column; justify-content: center; gap: 0; padding: var(--nav) var(--edge) 2rem; background: var(--svart); color: var(--vit);
     opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
-  .nav__links a { font: 800 2.25rem/1.1 var(--rubrik); padding: .85rem 0; }
+  .nav__links a { font: 400 2.75rem/1.1 var(--rubrik); padding: .85rem 0; }
   .nav.is-open .nav__links { opacity: 1; visibility: visible; }
   .nav.is-open { background: var(--svart); color: var(--vit); }
   .nav__toggle { display: block; }

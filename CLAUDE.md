@@ -19,6 +19,7 @@ Läs `design.md` innan du ändrar utseendet.
 - "Vikingavägen" i klottret är vägen genom Linero. Skriv det som ett ord och utan husnummer. Adressen 17E står bara som kontaktuppgift.
 - Scenen: stolpens fart har ett tak (`PACE`), ordet sprejas en gång, blåljuset är svagt, blinkar under tre gånger i sekunden och går över. Allt står stilla vid `prefers-reduced-motion` och när man trycker på Pausa rörelsen.
 - Inga små etiketter över rubriker, inga spärrade versaler, inga rader med mittpunkter, inga tankstreck i texten.
+- Rubrikerna är i penselskriften Mr Dafoe. Ingen gotisk skrift: ägaren har sagt nej till den.
 - Bakgrundsbilden och det mörka temat slås på med `data-bakgrund="vaggen"` på `<html>`.
 - Inga färger utanför `tokens.css`. Inga inline-stilar: sidan har en strikt Content-Security-Policy.
 - Kunder kan inte avboka själva. Betalning sker vid bokning när Stripe-nycklarna är satta, annars i salongen.

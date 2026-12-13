@@ -23,9 +23,9 @@ Folk på Linero och i Lund ska se pris och öppettider direkt och kunna boka en 
 
 ## Busungen och årstiderna (tillagt 2026-12-13)
 Ägarens idé: scenen har alltid en busunge som gör något busigt, och blåljuset får honom att springa.
-- 1-25 december: en nisse sprejar "Vikingavägen". Han tittar bakåt när blåljuset kommer, sprejar färdigt i all hast och springer ut till höger bakom stolpen. Det snöar över sidan.
+- 1-25 december: en nisse sprejar "Vikingavägen" i röd färg. När ordet är färdigt börjar blåljuset blinka, han tittar bakåt mot det och springer ut till höger bakom stolpen. Det snöar över sidan.
 - 26 december-6 januari: ordet står redan på väggen. En unge i luvtröja tänder fyra raketer, och springer när blåljuset kommer.
-- Resten av året: en unge i luvtröja sprejar ordet, som nissen men utan luva och snö.
+- Resten av året: en unge i luvtröja sprejar ordet i vit färg, med samma förlopp som nissen men utan snö.
 - `/?tema=jul`, `nyar` eller `bus` visar ett tema oavsett datum. Datumen står i `season()` i `public/js/site.js`, förloppen i `story()` i `public/js/pole.js`.
 
 ## Loggan på kakelväggen (tillagt 2026-12-13)

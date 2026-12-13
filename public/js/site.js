@@ -27,31 +27,35 @@ const hero = $('top');
 /* ---------- Snön: några lugna flingor över sidan, tätast på första skärmen ---------- */
 const snow = (() => {
   const canvas = $('sno');
-  if (tema !== 'jul' || calm.matches) return { pause() {} };
+  if (tema !== 'jul' || calm.matches) return { pause() {}, seek() {} };
   canvas.hidden = false;
   const ctx = canvas.getContext('2d');
   let w = 0, h = 0, raf = 0, last = 0, stopped = false;
   const flakes = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: 0.8 + Math.random() * 2.2, v: 0.03 + Math.random() * 0.05, sway: Math.random() * 6.28, a: 0.35 + Math.random() * 0.5 }));
   const size = () => { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; };
-  function frame(now) {
-    raf = 0;
-    const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
+  let time = 0;
+  // Var varje flinga är bestäms av klockan, så att snön kan stegas fram bildruta för bildruta.
+  function paint() {
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = 'white';
     for (const f of flakes) {
-      f.y += f.v * dt * (0.6 + f.r / 3); f.sway += dt * 0.8;
-      if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+      const y = ((f.y + f.v * (0.6 + f.r / 3) * time) % 1.04) - 0.02;
       ctx.globalAlpha = f.a;
-      ctx.beginPath(); ctx.arc((f.x + Math.sin(f.sway) * 0.012) * w, f.y * h, f.r, 0, 6.2832); ctx.fill();
+      ctx.beginPath(); ctx.arc((f.x + Math.sin(f.sway + time * 0.8) * 0.012) * w, y * h, f.r, 0, 6.2832); ctx.fill();
     }
+  }
+  function frame(now) {
+    raf = 0;
+    time += Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
+    paint();
     if (!stopped && !document.hidden) raf = requestAnimationFrame(frame);
   }
   const go = () => { if (!raf && !stopped && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } };
-  window.addEventListener('resize', size);
+  window.addEventListener('resize', () => { size(); paint(); });
   document.addEventListener('visibilitychange', go);
   window.addEventListener('scroll', () => canvas.classList.toggle('is-low', window.scrollY > window.innerHeight * 0.6), { passive: true });
   size(); go();
-  return { pause(v) { stopped = v; go(); } };
+  return { pause(v) { stopped = v; go(); }, seek(ms) { stopped = true; time = ms / 1000; paint(); } };
 })();
 
 const wide = window.matchMedia('(min-width: 900px)');
@@ -61,12 +65,13 @@ const pole = mountPole($('stolpe'), {
   limit: () => (!wide.matches ? 0 : window.innerWidth < 1200 ? 0.4 : 0.3),   // så långt till vänster får klottret nå: aldrig in under texten
   tag: { word: 'Vikingavägen', family: 'Mr Dafoe' },
   theme: tema,
+  paint: tema === 'jul' ? [1.0, 0.09, 0.11] : [1, 1, 1],   // röd sprejfärg till jul, vit annars
 });
 // Granskning: /?scen=6000 hoppar sex sekunder in i scenen.
 const scen = new URLSearchParams(window.location.search).get('scen');
 if (pole && scen) {
   window.setTimeout(() => pole.seek(Number(scen) || 0), 600);
-  window.scen = (ms) => { pole.pause(true); pole.seek(ms); };   // stega scenen bildruta för bildruta
+  window.scen = (ms) => { pole.pause(true); pole.seek(ms); snow.seek(ms); };   // stega scenen och snön bildruta för bildruta
 }
 if (!pole) hero.classList.add('no-gl');
 else if (!calm.matches) {

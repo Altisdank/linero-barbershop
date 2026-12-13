@@ -8,7 +8,7 @@ const IDLE = 0.035;         // lugn egen gång, varv per sekund
 const PER_PIXEL = 1 / 900;  // varv per scrollad pixel
 const SPRAY_START = 900;    // ms efter att lampan börjat tändas
 const SPRAY_TIME = 5200;    // så länge tar det att spreja ordet
-const BLUE_AT = 0.55;       // blåljuset dyker upp när så här mycket av ordet är sprejat
+const LOOK_BACK = 1100;      // så länge tittar busungen bakåt mot blåljuset innan han springer
 const BLUE_SECONDS = 12;    // och har passerat efter så här många sekunder
 const TILT = -7 * Math.PI / 180;
 
@@ -40,8 +40,9 @@ uniform vec4 uFig;      // busungen: x, vänd (-1 vänster, 0 ryggen mot oss, 1 
 uniform vec3 uAim;      // vart armen pekar (x, y) och om den är lyft
 uniform float uLook;    // 0 unge i luvtröja, 1 nisse
 uniform float uFw;      // nyårsraketernas klocka i sekunder, under noll när de inte används
+uniform vec3 uPaint;    // sprejfärgen: vit, eller röd till jul
 const float FLOOR = -1.40;     // där busungen står
-const float FIG = 0.52;        // busungens längd
+const float FIG = 0.62;        // busungens längd
 const float PI = 3.14159265;
 const float TURNS = 1.12;      // rändernas stigning, varv per längdenhet
 const float RG = 0.185;        // glasrörets radie
@@ -153,6 +154,10 @@ vec4 figure(vec2 wp){
   vec3 c = vec3(0.05, 0.05, 0.07);
   float a = cover(min(seg2(n, hip, fa, 0.055), seg2(n, hip, fb, 0.055)));             // benen
   float k = cover(sdBox(n - vec2(0.0, 0.50), vec2(0.15, 0.17), 0.09)); c = mix(c, coat, k); a = max(a, k);   // kroppen
+  if (uLook > 0.5) {
+    c = mix(c, vec3(0.03), cover(sdBox(n - vec2(0.0, 0.415), vec2(0.155, 0.028), 0.008)));                     // skärpet
+    c = mix(c, vec3(0.85, 0.63, 0.18), cover(sdBox(n - vec2(0.05 * face, 0.415), vec2(0.032, 0.034), 0.006))); // spännet
+  }
   k = cover(length(n - hc) - 0.125); c = mix(c, vec3(0.80, 0.55, 0.42), k); a = max(a, k);                   // huvudet
   if (face != 0.0) {
     k = cover(length(n - vec2(hc.x + 0.125 * face, 0.75)) - 0.035); c = mix(c, vec3(0.85, 0.50, 0.40), k); a = max(a, k);   // näsan
@@ -257,16 +262,16 @@ void main(){
     float done = smoothstep(0.0, 0.035, front - along + 0.022 * hash(floor(wp.xy * 70.0)));
     float thick = 0.72 + 0.28 * smoothstep(0.0, 0.22, front - along);    // färgen byggs på en stund efter munstycket
     float tag = texture2D(uTag, tuv).r * inside * uTagOn * done * thick;
-    col = light * (1.0 + 8.0 * tag) + vec3(0.010) * tag;
+    col = light * mix(vec3(1.0), uPaint * 13.0, tag) + uPaint * (0.030 * tag);
     // busungen står framför väggen och lyses av samma ljus
     vec4 fg = figure(wp.xy);
     col = mix(col, fg.rgb * (light * 10.0 + vec3(0.085)), fg.a);
     // sprejstrålen från burken och dimman där färgen träffar väggen
     vec2 can = vec2(uFig.x, FLOOR) + figHand() * FIG;
     float dj = seg2(wp.xy, can, tip, 0.0), hj = clamp(dot(wp.xy - can, tip - can) / max(dot(tip - can, tip - can), 0.0001), 0.0, 1.0), wj = mix(0.012, 0.075, hj);
-    col += (light * 6.0 + vec3(0.018)) * exp(-dj * dj / (wj * wj)) * (0.25 + 0.75 * hj) * spraying;
+    col += uPaint * (light * 6.0 + vec3(0.018)) * exp(-dj * dj / (wj * wj)) * (0.25 + 0.75 * hj) * spraying;
     vec2 dm = wp.xy - tip;
-    col += (light * 9.0 + vec3(0.020)) * exp(-dot(dm, dm) / 0.011) * spraying;
+    col += uPaint * (light * 9.0 + vec3(0.020)) * exp(-dot(dm, dm) / 0.011) * spraying;
     col += sparks;
   } else {
     vec3 p = ro + rd * t;
@@ -339,7 +344,7 @@ function paintTag(word, family) {
   return c;
 }
 
-export function mountPole(canvas, { still = false, centre = () => 0.5, limit = () => 0, tag = null, theme = 'bus' } = {}) {
+export function mountPole(canvas, { still = false, centre = () => 0.5, limit = () => 0, tag = null, theme = 'bus', paint = [1, 1, 1] } = {}) {
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' });
   if (!gl) return null;
   gl.getExtension('OES_standard_derivatives');
@@ -372,11 +377,12 @@ export function mountPole(canvas, { still = false, centre = () => 0.5, limit = (
   gl.uniform2f(U('uTagL'), TAG_END[0] - dir[0] * TAG_LENGTH, TAG_END[1] - dir[1] * TAG_LENGTH);
   gl.uniform1f(U('uTagLen'), TAG_LENGTH);
   gl.uniform1f(U('uLook'), theme === 'jul' ? 1 : 0);
+  gl.uniform3f(U('uPaint'), ...paint);
   const FLOOR = -1.40;
   const start = [TAG_END[0] - dir[0] * TAG_LENGTH, TAG_END[1] - dir[1] * TAG_LENGTH];
 
   // Vad som händer i scenen vid en viss tid (ms sedan ordet blev klart att spreja).
-  // Jul och resten av året: busungen sprejar ordet, tittar bakåt när blåljuset kommer, sprejar färdigt i all hast och springer.
+  // Jul och resten av året: busungen sprejar ordet. När det är färdigt börjar blåljuset blinka, han tittar bakåt mot det och springer.
   // Nyår: ordet står redan där. Ungen tänder raketer, och springer när blåljuset kommer.
   function story(ms) {
     const s = { spray: 1, blue: -1, fig: [0, 0, 0, 0], aim: [0, 0, 0], fw: -1 };
@@ -389,18 +395,16 @@ export function mountPole(canvas, { still = false, centre = () => 0.5, limit = (
       else { const x = x0 + (sec - 5.6) * 1.9; s.fig = [x, 1, (sec - 5.6) * 17, x < 2.4 ? 2 : 0]; }
       return s;
     }
-    const t = ms - SPRAY_START, A = BLUE_AT * SPRAY_TIME, B = 650, C = 1500, D = 400;
-    let p = 0, face = 0, mode = 1;
-    if (t >= A + B + C) { p = 1; face = -1; }
-    else if (t >= A + B) p = BLUE_AT + (1 - BLUE_AT) * (t - A - B) / C;
-    else if (t >= A) { p = BLUE_AT; face = -1; }
-    else if (t > 0) p = BLUE_AT * t / A;
+    const t = ms - SPRAY_START;
+    const done = t >= SPRAY_TIME;                       // ordet är färdigskrivet: nu kommer blåljuset
+    const p = Math.min(1, Math.max(0, t / SPRAY_TIME));
+    let face = done ? -1 : 0, mode = 1;                 // han tittar bakåt, mot ljuset
     const lift = 0.11 + 0.07 * Math.sin(p * 58);
     const tip = [start[0] + dir[0] * p * TAG_LENGTH - dir[1] * lift, start[1] + dir[1] * p * TAG_LENGTH + dir[0] * lift];
-    let x = tip[0] - 0.20, phase = x * 24;
-    const fled = (t - (A + B + C + D)) / 1000;
+    let x = tip[0] - 0.22, phase = x * 22;
+    const fled = (t - SPRAY_TIME - LOOK_BACK) / 1000;   // och sedan springer han
     if (fled > 0) { x += fled * 1.9; face = 1; mode = x < 2.4 ? 2 : 0; phase = fled * 17; }
-    s.spray = p; s.blue = (t - A) / 1000;
+    s.spray = p; s.blue = (t - SPRAY_TIME) / 1000;
     s.fig = [x, face, phase, mode]; s.aim = [tip[0], tip[1], face === 0 && t >= 0 ? 1 : 0];
     return s;
   }

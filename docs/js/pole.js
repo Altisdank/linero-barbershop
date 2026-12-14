@@ -3,9 +3,9 @@
 //
 // Scrollen bestämmer åt vilket håll och hur långt ränderna vrids, aldrig hur fort:
 // farten har ett tak (PACE), mjukas in och ut, och stolpen rullar ut i vila.
-const PACE = 0.55;          // högsta fart, varv per sekund
+const PACE = 0.85;          // högsta fart, varv per sekund
 const IDLE = 0.035;         // lugn egen gång, varv per sekund
-const PER_PIXEL = 1 / 900;  // varv per scrollad pixel
+const PER_PIXEL = 1 / 600;  // varv per scrollad pixel
 const SPRAY_TIME = 5200;    // så länge tar det att spreja ordet
 const BLUE_SECONDS = 7;     // blåljuset har passerat efter så här många sekunder
 const TILT = -7 * Math.PI / 180;
@@ -123,7 +123,7 @@ vec3 wallGlow(vec3 wp){
 // Blåljuset kommer snett nerifrån vänster, som från gatan utanför bild.
 vec3 blueLight(vec3 wp){
   vec3 dv = wp - vec3(-5.0, -1.4, 1.5);
-  return BLUE * (0.052 * uBlue / (1.0 + 0.22 * dot(dv, dv)));
+  return BLUE * (0.085 * uBlue / (1.0 + 0.22 * dot(dv, dv)));
 }
 
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -148,7 +148,7 @@ vec2 ik(vec2 a, vec2 b, float l1, float l2, float bend){          // leden mella
 vec2 figShoulder(){ float side = abs(uFig.y); return vec2(0.115 * (1.0 - side) + 0.02 * figDir() * side, 0.67 + figBob()); }
 vec2 figHand(){
   vec2 sh = figShoulder(); float side = abs(uFig.y);
-  float sw = -cos(uFig.z) * (0.45 * clamp(uFig.w, 0.0, 1.0) + 0.5 * clamp(uFig.w - 1.0, 0.0, 1.0));   // armen pendlar mot benet
+  float sw = cos(uFig.z) * (0.45 * clamp(uFig.w, 0.0, 1.0) + 0.5 * clamp(uFig.w - 1.0, 0.0, 1.0));   // armen pendlar mot benet
   vec2 rest = sh + vec2(sin(sw) * 0.27 * mix(1.0, figDir(), side) + 0.02 * (1.0 - side), -cos(sw) * 0.27);
   vec2 aim = (uAim.xy - vec2(uFig.x, FLOOR)) / FIG - sh;
   return mix(rest, sh + normalize(aim) * 0.29, uAim.z);
@@ -169,15 +169,15 @@ vec4 figure(vec2 wp){
   // Benen: fötterna går i en båge framåt och står i marken bakåt
   vec2 hip = vec2(0.0, 0.40 + bob);
   float stride = mix(mix(0.03, 0.15, walk), 0.27, run), lift = mix(0.07 * walk, 0.17, run), trav = mix(1.0, dir, side);
-  vec2 fa = vec2(cos(ph) * stride * trav + 0.06 * (1.0 - side), max(0.0, sin(ph)) * lift);
-  vec2 fb = vec2(-cos(ph) * stride * trav - 0.06 * (1.0 - side), max(0.0, -sin(ph)) * lift);
+  vec2 fa = vec2(-cos(ph) * stride * trav + 0.06 * (1.0 - side), max(0.0, sin(ph)) * lift);
+  vec2 fb = vec2(cos(ph) * stride * trav - 0.06 * (1.0 - side), max(0.0, -sin(ph)) * lift);
   vec2 ka = ik(hip, fa, 0.205, 0.205, mix(0.35, dir, side)), kb = ik(hip, fb, 0.205, 0.205, mix(-0.35, dir, side));
   vec2 toe = vec2(0.075 * mix(1.0, dir, side), 0.0), sole = vec2(0.0, 0.015);
 
   // Armarna
   vec2 sh = figShoulder(), hand = figHand();
   vec2 sh2 = vec2(-0.115 * (1.0 - side) - 0.015 * dir * side, 0.67 + bob);
-  float sw = -cos(ph) * (0.45 * walk + 0.5 * run);
+  float sw = cos(ph) * (0.45 * walk + 0.5 * run);
   vec2 hand2 = sh2 + vec2(-sin(sw) * 0.27 * mix(1.0, dir, side) - 0.03 * (1.0 - side), -cos(sw) * 0.27 + 0.02);
   vec2 el = ik(sh, hand, 0.155, 0.155, mix(-1.0, -dir, side)), el2 = ik(sh2, hand2, 0.155, 0.155, mix(1.0, -dir, side));
 
@@ -344,7 +344,7 @@ void main(){
         float ends = 0.72 + 0.28 * smoothstep(0.80, 0.62, abs(ip.y));
         inner = bands(u, aa) * lamp * ends;
       }
-      col = inner * (1.0 - F) + env(rf) * (F * 0.9 + 0.012) + BLUE * (0.45 * uBlue * F * left);
+      col = inner * (1.0 - F) + env(rf) * (F * 0.9 + 0.012) + BLUE * (0.7 * uBlue * F * left);
     } else {
       // Krom
       col = env(rf) * mix(vec3(0.74, 0.75, 0.78), vec3(1.0), F);
@@ -353,7 +353,7 @@ void main(){
       col += bands(atan(p.z, p.x) / (2.0 * PI) + sign(p.y) * 0.74 * TURNS + uRot, 0.14) * toward * 0.22 * uOn;
       // väggens återsken i baksidan, och blåljuset i vänsterkanten
       col += wallGlow(vec3(p.x, p.y, WALL)) * 0.9 * smoothstep(0.0, -0.9, rf.z) * uOn;
-      col += BLUE * (0.55 * uBlue * left);
+      col += BLUE * (0.85 * uBlue * left);
     }
   }
 

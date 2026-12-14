@@ -206,7 +206,7 @@ function showStatus(info) {
     el.classList.add('is-open');
     text = `Öppet nu till ${fmt(today.close_min)}`;
   } else if (today && !today.closed && min < today.open_min) {
-    text = `Stängt nu, öppnar ${fmt(today.open_min)}`;
+    text = `Tyvärr, vi har stängt just nu. Vi öppnar klockan ${fmt(today.open_min)}. Hoppas vi ses!`;
   } else {
     let found = null;
     for (let i = 1; i <= 7 && !found; i++) {
@@ -214,7 +214,7 @@ function showStatus(info) {
       if (h && !h.closed) found = { h, i };
     }
     if (!found) return;
-    text = `Stängt nu, öppnar ${found.i === 1 ? 'i morgon' : 'på ' + DAYS[found.h.weekday]} ${fmt(found.h.open_min)}`;
+    text = `Tyvärr, vi har stängt just nu. Vi öppnar igen ${found.i === 1 ? 'i morgon' : 'på ' + DAYS[found.h.weekday]} klockan ${fmt(found.h.open_min)}. Hoppas vi ses!`;
   }
   el.textContent = text;
   el.hidden = false;
